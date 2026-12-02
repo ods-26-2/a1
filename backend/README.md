@@ -17,7 +17,7 @@ comandos pendentes e trilha de auditoria.
 | `repository.py` | `InspectionRepository` sobre PostgreSQL |
 | `schema.sql` | Esquema do banco, aplicado a cada inicialização |
 | `fake_producer.py` | Produtor fake 6c, até o I8 e o transporte definitivo (Kafka) chegarem |
-| `kafka_client.py` | Cliente Kafka que escuta os eventos do I8 no tópico `ods.industria.defeito_classificado` |
+| `kafka_client.py` | Cliente Kafka que escuta os eventos do I8 nos tópicos de `KAFKA_TOPICS` (`ods.industria.defeito_classificado` e `ods.i8.piece_analysis`) |
 
 ## Banco
 
@@ -61,7 +61,7 @@ docker compose exec backend python -m backend.fake_producer --invalid
 
 ## S3-08 — triagem, fila e revisão
 
-A política ativa é `triage-a1-1.1.0`. `minimum_confidence` declara separadamente
+A política ativa é `triage-a1-1.2.0` (02/12/2026): CONFORMING com confiança ≥ 0,726 é aprovado automaticamente; NON_CONFORMING segue sem limiar (revisão humana). Calibração em `docs/sprints/sprint-4-modelo-triagem.md`; a anterior está em `shared/policies/triage/archive/`. `minimum_confidence` declara separadamente
 os limiares de `CONFORMING` e `NON_CONFORMING`. Um valor `null` significa que a
 calibração ainda não foi aceita: a decisão vai para `REVIEW`, sem aprovação ou
 reprovação automática. Depois de calibrar, publique uma nova versão da política;

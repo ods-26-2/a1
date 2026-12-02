@@ -16,6 +16,8 @@ LOGGER = logging.getLogger(__name__)
 
 
 class A1KafkaConsumer:
+    _TOPICO_AUSENTE = (KafkaError.UNKNOWN_TOPIC_OR_PART, KafkaError._UNKNOWN_TOPIC)
+
     def __init__(self, ingestion_service, *, settings=None, consumer_factory=Consumer,
                  monotonic=time.monotonic):
         """
@@ -48,7 +50,8 @@ class A1KafkaConsumer:
         self.consumer = consumer_factory(conf)
 
         # Roteamento Kafka; a validação do par schema/version fica no contrato.
-        self.TOPICO_KAFKA = self.settings.topic
+        self.TOPICOS_KAFKA = list(self.settings.topics)
+        self.TOPICO_KAFKA = ", ".join(self.TOPICOS_KAFKA)
 
     def _on_error(self, error):
         with self._lock:
@@ -65,9 +68,9 @@ class A1KafkaConsumer:
             self._assigned = False
 
     def assinar_topico(self):
-        self.consumer.subscribe([self.TOPICO_KAFKA], on_assign=self._on_assign,
+        self.consumer.subscribe(self.TOPICOS_KAFKA, on_assign=self._on_assign,
                                 on_revoke=self._on_revoke, on_lost=self._on_revoke)
-        LOGGER.info("Consumidor assinou o tópico Kafka: %s", self.TOPICO_KAFKA)
+        LOGGER.info("Consumidor assinou os tópicos Kafka: %s", self.TOPICO_KAFKA)
 
     def _validar_envelope(self, evento):
         # Validação de Negócio (Envelope B2)
@@ -80,15 +83,20 @@ class A1KafkaConsumer:
     def _probe_broker(self):
         try:
             metadata = self.consumer.list_topics(timeout=self.settings.health_timeout)
-            topic = metadata.topics.get(self.TOPICO_KAFKA)
-            if not metadata.brokers or topic is None or topic.error is not None:
-                raise RuntimeError("Broker ou tópico configurado indisponível")
+            available = [name for name in self.TOPICOS_KAFKA
+                         if metadata.topics.get(name) is not None
+                         and metadata.topics[name].error is None]
+            if not metadata.brokers or not available:
+                raise RuntimeError("Broker ou tópicos configurados indisponíveis")
         except Exception as exc:
             self._on_error(exc)
         else:
+            # Na transição um tópico pode ainda não existir: o outro continua sendo consumido.
+            missing = [name for name in self.TOPICOS_KAFKA if name not in available]
             with self._lock:
                 self._connected = True
-                self._detail = f"Broker acessível; tópico {self.TOPICO_KAFKA}."
+                self._detail = f"Broker acessível; tópico {', '.join(available)}." + (
+                    f" Ausente no broker: {', '.join(missing)}." if missing else "")
         self._next_probe = self._monotonic() + self.settings.health_interval
 
     def health_snapshot(self):
@@ -229,7 +237,10 @@ class A1KafkaConsumer:
                 if self._stop.is_set():
                     break
                 if msg.error():
-                    if msg.error().code() != KafkaError._PARTITION_EOF:
+                    if msg.error().code() in self._TOPICO_AUSENTE:
+                        # Tópico assinado ainda inexistente: a sonda de saúde informa.
+                        LOGGER.warning("Tópico assinado indisponível: %s", msg.error())
+                    elif msg.error().code() != KafkaError._PARTITION_EOF:
                         self._on_error(msg.error())
                         LOGGER.warning("Erro no Kafka: %s", msg.error())
                     continue
