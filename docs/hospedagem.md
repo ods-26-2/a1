@@ -62,7 +62,7 @@ O frontend chama `/api/v1` no mesmo domínio público. O nginx encaminha `/api/`
 
 ## Kafka
 
-O A1 consome o tópico `ods.industria.defeito_classificado`, contrato 2.0, usando `KAFKA_BROKER_URL`. O endereço do broker deve ser definido em `/opt/a1/.env`. O valor padrão `localhost:9092` não alcança um broker externo a partir do container.
+O A1 consome, na transição da sprint 4, os tópicos `ods.industria.defeito_classificado` (contrato 2.0) e `ods.i8.piece_analysis` (Especificação 1.0, schema B1; mensagem sem `schema_version` vale 1.0), usando `KAFKA_BROKER_URL`. `KAFKA_TOPICS` (lista separada por vírgula) define os tópicos e prevalece sobre `KAFKA_TOPIC`, mantido para um tópico só; sem nenhum dos dois, valem os dois tópicos. Se um deles ainda não existir no broker, o assinante continua `UP` pelo outro e o detalhe do health informa o tópico ausente. Atenção: um `KAFKA_TOPIC` antigo no `/opt/a1/.env` não limita mais o compose, que repassa `KAFKA_TOPICS` com os dois tópicos por padrão. O endereço do broker deve ser definido em `/opt/a1/.env`. O valor padrão `localhost:9092` não alcança um broker externo a partir do container.
 
 O broker B2 indicado para testes compartilhados é `34.66.235.91:9093`. Esse endereço é do Kafka, não do frontend, API, banco ou VM A1. A validação das etapas 07–09 usa Kafka local isolado em Docker e não altera o broker compartilhado.
 

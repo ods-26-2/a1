@@ -3,6 +3,8 @@
 The A1 consumer supports the legacy ``ods.i8.piece_analysis`` 1.0 contract
 during migration and the final ``ods.industria.defeito_classificado`` 2.0
 contract. Publication validation remains strict for both interfaces.
+Sprint 4: on ``ods.i8.piece_analysis`` the B1 schema (Especificação 1.0) has no
+``schema_version``; the consumer reads its absence as 1.0.
 """
 
 from __future__ import annotations
@@ -56,6 +58,9 @@ def validate_piece_analysis(
 
     if not isinstance(event, Mapping):
         raise ContractValidationError("$: evento deve ser um objeto")
+    if (not strict_publisher and event.get("schema") == LEGACY_CONTRACT[0]
+            and "schema_version" not in event):
+        event = {**event, "schema_version": LEGACY_CONTRACT[1]}
     contract = (event.get("schema"), event.get("schema_version"))
     if contract == LEGACY_CONTRACT:
         schema_name = (

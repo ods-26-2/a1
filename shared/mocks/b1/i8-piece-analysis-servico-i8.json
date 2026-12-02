@@ -1,0 +1,28 @@
+{
+  "message_type": "event",
+  "message_id": "599588d6-70b6-47b4-835e-8d2b4ae3e103",
+  "schema": "ods.i8.piece_analysis",
+  "schema_version": "1.0",
+  "producer": "I8",
+  "published_at": "2026-12-02T14:18:31.858Z",
+  "captured_at": "2026-12-02T14:18:31.796Z",
+  "source_id": "file_VER1",
+  "session_id": "13c55349-f516-4b4e-9351-5ceab48940ae",
+  "sequence": 0,
+  "artifact_version": "i8-smoke-local",
+  "payload": {
+    "frame_index": 42,
+    "detection_id": 3,
+    "bbox": [
+      400,
+      200,
+      800,
+      500
+    ],
+    "result": "NON_CONFORMING",
+    "taxonomy_version": "defects-a1-1.0.0",
+    "confidence": 0.9470876814455615,
+    "similarity": 0.1699716786913869,
+    "defect_class": "AMASSADO"
+  }
+}

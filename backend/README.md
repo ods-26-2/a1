@@ -17,7 +17,7 @@ comandos pendentes e trilha de auditoria.
 | `repository.py` | `InspectionRepository` sobre PostgreSQL |
 | `schema.sql` | Esquema do banco, aplicado a cada inicialização |
 | `fake_producer.py` | Produtor fake 6c, até o I8 e o transporte definitivo (Kafka) chegarem |
-| `kafka_client.py` | Cliente Kafka que escuta os eventos do I8 no tópico `ods.industria.defeito_classificado` |
+| `kafka_client.py` | Cliente Kafka que escuta os eventos do I8 nos tópicos de `KAFKA_TOPICS` (`ods.industria.defeito_classificado` e `ods.i8.piece_analysis`) |
 
 ## Banco
 

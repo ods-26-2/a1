@@ -103,7 +103,8 @@ git checkout HEAD -- shared/artifacts
 
 O frontend consome a API A1 real (`docs/contratos/a1-api.md`) servida pelo
 backend de S3-07, com persistência em PostgreSQL. A ingestão escuta ativamente o
-barramento Kafka no tópico `ods.industria.defeito_classificado` para receber as
+barramento Kafka nos tópicos `ods.industria.defeito_classificado` (2.0) e
+`ods.i8.piece_analysis` (Especificação 1.0/B1, sprint 4; `KAFKA_TOPICS`) para receber as
 inspeções do I8 em tempo real. A evidência S4 fica pendente até S3-09.
 
 ## Sprint 4 — integrações na homologação

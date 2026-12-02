@@ -8,6 +8,8 @@ from dataclasses import dataclass
 
 
 DEFAULT_CORS_ORIGINS = ("http://localhost:5500", "http://127.0.0.1:5500")
+# Transição da sprint 4: tópico 2.0 atual e o tópico da Especificação 1.0 (B1).
+DEFAULT_KAFKA_TOPICS = ("ods.industria.defeito_classificado", "ods.i8.piece_analysis")
 
 
 @dataclass(frozen=True)
@@ -22,8 +24,14 @@ class KafkaSettings:
     health_interval: float = 10.0
     health_timeout: float = 2.0
     shutdown_timeout: float = 15.0
+    # Vazio = só ``topic``; o primeiro tópico da lista também fica em ``topic``.
+    topics: tuple[str, ...] = ()
 
     def __post_init__(self):
+        object.__setattr__(self, "topics", tuple(self.topics) or (self.topic,))
+        if (any(not isinstance(value, str) or not value.strip() for value in self.topics)
+                or len(set(self.topics)) != len(self.topics)):
+            raise ValueError("KAFKA_TOPICS deve listar tópicos preenchidos e sem repetição")
         if any(not isinstance(value, str) or not value.strip()
                for value in (self.broker_url, self.topic, self.group_id)):
             raise ValueError("Broker, tópico e grupo Kafka devem ser preenchidos")
@@ -38,9 +46,14 @@ class KafkaSettings:
 
     @classmethod
     def from_env(cls):
+        # KAFKA_TOPICS (lista por vírgula) > KAFKA_TOPIC (um tópico, compatível) > os dois padrões.
+        listed = tuple(item.strip() for item in os.getenv("KAFKA_TOPICS", "").split(",") if item.strip())
+        single = os.getenv("KAFKA_TOPIC", "").strip()
+        topics = listed or ((single,) if single else DEFAULT_KAFKA_TOPICS)
         return cls(
             broker_url=os.getenv("KAFKA_BROKER_URL", cls.broker_url).strip(),
-            topic=os.getenv("KAFKA_TOPIC", cls.topic).strip(),
+            topic=topics[0],
+            topics=topics,
             group_id=os.getenv("KAFKA_GROUP_ID", cls.group_id).strip(),
             retry_attempts=int(os.getenv("KAFKA_RETRY_ATTEMPTS", cls.retry_attempts)),
             retry_initial=float(os.getenv("KAFKA_RETRY_INITIAL", cls.retry_initial)),
