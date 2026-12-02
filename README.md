@@ -106,6 +106,19 @@ backend de S3-07, com persistência em PostgreSQL. A ingestão escuta ativamente
 barramento Kafka no tópico `ods.industria.defeito_classificado` para receber as
 inspeções do I8 em tempo real. A evidência S4 fica pendente até S3-09.
 
+## Sprint 4 — integrações na homologação
+
+Variáveis do backend (repassadas pelo `docker-compose.yml`):
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `TAXONOMY_ANNOUNCE` | `1` | Publica a `DEFECT_TAXONOMY` em `ods.artifact.published` na partida |
+| `TAXONOMY_VERSION` | `defects-a1-1.0.0` | Versão anunciada |
+| `S5_ENABLED` | `0` | Liga o transporte S5 (`ods.s5.metrics.query`/`reply`) e os endpoints `/api/v1/metrics/s5/queries` |
+| `S4_ENABLED` | `0` | Liga o adaptador S4 (evidência de mídia) |
+
+Situação de cada integração e bloqueios externos: `docs/sprints/sprint-4-integracoes.md`.
+
 ## Sprint 3 — contratos 6c e taxonomia
 
 S3-01 e S3-02 estão implementados como uma fronteira contratual independente da

@@ -29,6 +29,12 @@ services:
       KAFKA_RETRY_INITIAL: ${KAFKA_RETRY_INITIAL:-0.25}
       KAFKA_RETRY_MAX: ${KAFKA_RETRY_MAX:-4.0}
       KAFKA_SHUTDOWN_TIMEOUT: ${KAFKA_SHUTDOWN_TIMEOUT:-15}
+      # Integrações opcionais (1 liga): S4 evidência, S5 métricas; o anúncio da
+      # taxonomia publica DEFECT_TAXONOMY em ods.artifact.published na partida
+      S4_ENABLED: ${S4_ENABLED:-0}
+      S5_ENABLED: ${S5_ENABLED:-0}
+      TAXONOMY_ANNOUNCE: ${TAXONOMY_ANNOUNCE:-1}
+      TAXONOMY_VERSION: ${TAXONOMY_VERSION:-defects-a1-1.0.0}
     ports:
       - "127.0.0.1:${A1_BACKEND_PORT:-8000}:8000"
     depends_on:
