@@ -13,6 +13,9 @@ COMMAND='ods.s4.capture.command'
 
 
 class S4KafkaWorker:
+    # Padrões do S4 também no nível da classe: instâncias criadas sem __init__ seguem S4.
+    name,topics,command='S4',TOPICS,COMMAND
+
     def __init__(self,adapter,broker,*,consumer_factory=Consumer,producer_factory=Producer,
                  name='S4',topics=TOPICS,command=COMMAND,group_id=None):
         self.adapter,self.broker=adapter,broker
