@@ -81,7 +81,8 @@ try {
   }
   async function waitFor(expression) {
     for (let attempt = 0; attempt < 120; attempt += 1) {
-      if (await evaluate(expression)) return;
+      // A navegação é assíncrona: elemento ausente conta como "ainda não pronto".
+      if (await evaluate(`(() => { try { return Boolean(${expression}); } catch { return false; } })()`)) return;
       await sleep(100);
     }
     throw new Error(`Timeout: ${expression}`);
