@@ -20,7 +20,7 @@ def triage() -> TriageService:
 @pytest.mark.parametrize(
     ("result", "status"),
     [
-        ("CONFORMING", "REVIEW"),
+        ("CONFORMING", "APPROVED"),
         ("NON_CONFORMING", "REVIEW"),
         ("ANOMALY", "REVIEW"),
         ("UNCERTAIN", "REVIEW"),
@@ -30,7 +30,7 @@ def test_four_results_follow_policy(triage, result, status):
     decision = triage.decide(valid_events()[result]["payload"])
 
     assert decision.status == status
-    assert decision.policy_version == "triage-a1-1.1.0"
+    assert decision.policy_version == "triage-a1-1.2.0"
     assert decision.reason
 
 
@@ -80,6 +80,15 @@ def test_calibrated_policy_boundary_is_inclusive(tmp_path, result, confidence, e
 
 
 def test_uncalibrated_policy_never_approves_silently(triage):
-    decision = triage.decide(valid_events()["CONFORMING"]["payload"])
+    # NON_CONFORMING segue sem limiar calibrado em triage-a1-1.2.0.
+    decision = triage.decide(valid_events()["NON_CONFORMING"]["payload"])
     assert decision.status == "REVIEW"
     assert "não calibrado" in decision.reason
+
+
+def test_conforming_below_calibrated_threshold_goes_to_review(triage):
+    payload = dict(valid_events()["CONFORMING"]["payload"], confidence=0.7)
+
+    decision = triage.decide(payload)
+
+    assert decision.status == "REVIEW" and "abaixo do limiar 0.726" in decision.reason
