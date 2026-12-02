@@ -4,7 +4,8 @@
 // <meta name="a1-api-base"> define a API real em uma implantação; o parâmetro
 // da URL tem precedência. ?scenario= e ?fault= só valem para a API fake.
 export const HEALTH_INTERVAL_MS = 10000;
-export const INSPECTION_POLL_MS = 5000;
+// 1 s: o atraso da tela entra no tempo "peça no vídeo até a decisão na tela".
+export const INSPECTION_POLL_MS = 1000;
 
 export function resolveApiConfig(location = window.location, root = document) {
   const params = new URLSearchParams(location.search);
