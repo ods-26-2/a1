@@ -266,3 +266,56 @@ def test_unpersistable_identity_is_safely_rejected_before_offset_commit(lab,iden
     w=worker(lab[0]);w.process(WireMessage(json.dumps(clip).encode()))
     assert len(w.consumer.commits)==1
     assert lab[-1]('SELECT message_id FROM ingestion_failures')[0][0] is None
+
+
+def replay_window(clip):
+    """Clipe como o S4 real em replay devolve: janela e sessão do buffer, não da inspeção."""
+    clip['session_id']=str(uuid4())
+    clip['captured_at']=clip['payload']['start_at']='2026-11-27T14:18:32.443Z'
+    clip['payload']['end_at']='2026-11-27T14:18:33.443Z'
+    clip['payload']['media_uri']='s4://clips/'+clip['payload']['clip_id']+'.mp4'
+    return clip
+
+
+def test_strict_window_rejects_replay_descriptor(lab):
+    clip=replay_window(deliver(lab)[1])
+    assert lab[0].receive(clip)=='REJECTED'
+    assert evidence(lab)['state']=='PENDING'
+
+
+def test_relaxed_window_accepts_correlated_replay_and_proxies_media(lab):
+    a,f,c,inspection,now,client,sql=lab
+    relaxed=S4Adapter(a.repository,lambda:now[0],timeout=30,retry_interval=1,strict_window=False,media_proxy=True)
+    clip=replay_window(deliver(lab)[1])
+    assert relaxed.receive(clip)=='ACCEPTED'
+    view=evidence(lab)
+    assert view['state']=='AVAILABLE' and view['url']=='/api/v1/evidence/'+clip['payload']['clip_id']+'/media'
+    assert 'replay' in view['detail']
+
+
+def test_relaxed_window_still_needs_correlation_id(lab):
+    a,f,c,inspection,now,client,sql=lab
+    relaxed=S4Adapter(a.repository,lambda:now[0],timeout=30,retry_interval=1,strict_window=False,media_proxy=True)
+    clip=replay_window(deliver(lab)[1])
+    del clip['correlation_id']
+    assert relaxed.receive(clip)=='REJECTED'
+
+
+def test_media_proxy_serves_only_known_available_clips(lab, monkeypatch):
+    a,f,c,inspection,now,client,sql=lab
+    relaxed=S4Adapter(a.repository,lambda:now[0],timeout=30,retry_interval=1,strict_window=False,media_proxy=True)
+    clip=replay_window(deliver(lab)[1])
+    assert relaxed.receive(clip)=='ACCEPTED'
+    monkeypatch.setenv('S4_MEDIA_BASE_URL','http://s4.test:18084')
+    asked=[]
+    class Upstream:
+        headers={'Content-Type':'video/mp4'}
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+        def read(self,limit): return b'mp4-bytes'
+    import backend.app as api
+    monkeypatch.setattr(api.urllib.request,'urlopen',lambda url,timeout: asked.append(url) or Upstream())
+    response=client.get('/api/v1/evidence/'+clip['payload']['clip_id']+'/media')
+    assert response.status_code==200 and response.content==b'mp4-bytes' and response.headers['content-type']=='video/mp4'
+    assert asked==['http://s4.test:18084/api/v1/clips/'+clip['payload']['clip_id']+'/media']
+    assert client.get('/api/v1/evidence/'+str(uuid4())+'/media').status_code==404
