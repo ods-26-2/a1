@@ -459,6 +459,8 @@ input[readonly] { background: var(--steel); }
 .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .action-buttons .button--large { grid-column: 1 / -1; }
 
+.auto-next { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.95rem; cursor: pointer; }
+.auto-next input { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--graphite); }
 .action-feedback { min-height: 1.5em; font-weight: 600; }
 .action-feedback[data-tone="done"] { color: var(--ok); }
 .action-feedback[data-tone="warning"] { color: var(--bad); }
