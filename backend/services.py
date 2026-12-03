@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
@@ -45,7 +47,9 @@ def build_services(
         inspections=inspections,
         reviews=ReviewService(repository, inspections, clock),
         p7=P7Adapter(repository, clock),
-        s4=S4Adapter(repository, clock),
+        s4=S4Adapter(repository, clock,
+                     strict_window=os.getenv("S4_STRICT_WINDOW", "1").strip() != "0",
+                     media_proxy=bool(os.getenv("S4_MEDIA_BASE_URL", "").strip())),
         s5=S5Adapter(repository, clock),
         reports=ReportService(repository, inspections, clock),
     )

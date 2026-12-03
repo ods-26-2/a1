@@ -34,6 +34,10 @@ services:
       # Integrações opcionais (1 liga): S4 evidência, S5 métricas; o anúncio da
       # taxonomia publica DEFECT_TAXONOMY em ods.artifact.published na partida
       S4_ENABLED: ${S4_ENABLED:-0}
+      # S4 em replay (homologação): 0 aceita o clipe pelo correlation_id mesmo com outra janela
+      S4_STRICT_WINDOW: ${S4_STRICT_WINDOW:-1}
+      # API HTTP do S4; com ela o A1 serve a mídia s4://clips/... em /api/v1/evidence/<id>/media
+      S4_MEDIA_BASE_URL: ${S4_MEDIA_BASE_URL:-}
       S5_ENABLED: ${S5_ENABLED:-0}
       TAXONOMY_ANNOUNCE: ${TAXONOMY_ANNOUNCE:-1}
       TAXONOMY_VERSION: ${TAXONOMY_VERSION:-defects-a1-1.0.0}

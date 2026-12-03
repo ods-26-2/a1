@@ -8,10 +8,12 @@ from __future__ import annotations
 import os
 import asyncio
 import threading
+import urllib.error
+import urllib.request
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Annotated, Callable, Literal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -266,6 +268,30 @@ def create_app(
         except S5ContractError as exc:
             raise HTTPException(422, str(exc)) from exc
         return _s5_view(row)
+
+    @app.get(f"{API_PREFIX}/evidence/{{clip_id}}/media")
+    def evidence_media(clip_id: str, request: Request) -> Response:
+        """Repassa a mídia de um clipe S4 conhecido pelo A1 (HTTPS na mesma origem do front)."""
+        base = os.getenv("S4_MEDIA_BASE_URL", "").strip().rstrip("/")
+        try:
+            clip = str(UUID(clip_id))
+        except ValueError:
+            raise HTTPException(404, "Clipe não encontrado.")
+        if not base:
+            raise HTTPException(404, "Mídia do S4 não configurada (S4_MEDIA_BASE_URL).")
+        with services(request).repository.pool.connection() as conn:
+            known = conn.execute("SELECT 1 FROM evidence WHERE clip_id=%s AND state='AVAILABLE'", (clip,)).fetchone()
+        if known is None:
+            raise HTTPException(404, "Clipe não encontrado.")
+        try:
+            with urllib.request.urlopen(f"{base}/api/v1/clips/{clip}/media", timeout=15) as upstream:
+                body = upstream.read(50 * 1024 * 1024 + 1)
+                kind = upstream.headers.get("Content-Type", "application/octet-stream")
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise HTTPException(502, f"S4 não entregou a mídia: {exc}") from exc
+        if len(body) > 50 * 1024 * 1024:
+            raise HTTPException(502, "Mídia do S4 acima de 50 MB.")
+        return Response(body, media_type=kind, headers={"Cache-Control": "private, max-age=300"})
 
     @app.get(f"{API_PREFIX}/metrics/s5/queries/{{query_id}}")
     def get_s5_query(query_id: str, request: Request) -> dict:

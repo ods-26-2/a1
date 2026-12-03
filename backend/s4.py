@@ -4,6 +4,7 @@ SENT is an attempted send, ACCEPTED a reply, COMPLETED a verified descriptor.
 There is no media download or regeneration of the I8 inspection here.
 """
 import copy
+import re
 from datetime import timedelta
 import math
 from uuid import UUID
@@ -23,10 +24,15 @@ QUERY = '''SELECT c.*, i.message_id AS origin_id, i.source_id AS origin_source,
 
 
 class S4Adapter:
-    def __init__(self, repository, clock=utc_now, *, timeout=30, retry_interval=5):
+    def __init__(self, repository, clock=utc_now, *, timeout=30, retry_interval=5, strict_window=True, media_proxy=False):
         if any(type(x) not in (int,float) or not math.isfinite(x) or x<=0 for x in (timeout,retry_interval)):
             raise ValueError('tempos S4 devem ser positivos e finitos')
         self.repository,self.clock=repository,clock
+        # strict_window=False aceita o descritor ligado ao comando pelo correlation_id mesmo
+        # quando a janela/sessão do S4 difere da inspeção (S4 em replay na homologação).
+        self.strict_window=strict_window
+        # media_proxy=True serve s4://clips/<id> pela API do A1 (/api/v1/evidence/<id>/media).
+        self.media_proxy=media_proxy
         self.timeout=timedelta(seconds=timeout)
         self.retry=timedelta(seconds=retry_interval)
 
@@ -94,6 +100,12 @@ class S4Adapter:
             reason='S4: '+reason,event=diagnostic_event_for_jsonb(message))
         return 'REJECTED'
 
+    def _proxied(self,payload):
+        if not self.media_proxy: return None
+        match=re.fullmatch(r's4://clips/([0-9a-fA-F-]{36})\.(mp4|png|jpg|jpeg)',payload['media_uri'])
+        if not match or match.group(1).lower()!=str(UUID(payload['clip_id'])): return None
+        return f"/api/v1/evidence/{match.group(1).lower()}/media"
+
     def receive(self,message):
         try:
             message=validate(message)
@@ -132,10 +144,12 @@ class S4Adapter:
                 conn.execute("UPDATE commands SET status='ACCEPTED',response_clip_id=%s,updated_at=%s WHERE command_id=%s",(clip_id,self.clock(),row['command_id']))
                 self._audit(conn,row,'S4_ACCEPTED',{'clip_id':clip_id})
                 return 'ACCEPTED'
-            if (message['source_id']!=row['origin_source'] or UUID(message['session_id'])!=row['origin_session']
-                    or (event_id and UUID(event_id)!=row['origin_id']) or payload['media_type']!='SNAPSHOT'
-                    or timestamp(payload['start_at'])!=row['origin_at'] or timestamp(payload['end_at'])!=row['origin_at']
-                    or timestamp(message['captured_at'])!=row['origin_at']):
+            window_matches=(message['source_id']==row['origin_source'] and UUID(message['session_id'])==row['origin_session']
+                    and timestamp(payload['start_at'])==row['origin_at'] and timestamp(payload['end_at'])==row['origin_at']
+                    and timestamp(message['captured_at'])==row['origin_at'])
+            if (event_id and UUID(event_id)!=row['origin_id']) or payload['media_type']!='SNAPSHOT':
+                raise S4ContractError('descritor S4 não corresponde ao evento/tipo de mídia pedido')
+            if not window_matches and (self.strict_window or not correlation):
                 raise S4ContractError('descritor S4 não corresponde à fonte/sessão/instante da inspeção')
             if row['response_clip_id'] is not None and UUID(payload['clip_id'])!=row['response_clip_id']:
                 raise S4ContractError('clip_id do descritor difere da reply')
@@ -144,9 +158,12 @@ class S4Adapter:
                 return 'DUPLICATE'
             expires=timestamp(payload['expires_at'])
             if expires<=row['origin_at']: raise S4ContractError('expiração anterior à captura')
-            url=browser_url(payload['media_uri'])
+            url=browser_url(payload['media_uri']) or self._proxied(payload)
             state='AVAILABLE' if url else 'UNAVAILABLE'
             detail='Descritor S4 correlacionado; integridade da mídia ainda não verificada por A1.' if url else 'Descritor recebido; URI exige acesso HTTP(S) controlado de S4.'
+            if not window_matches:
+                detail+=(f" Janela do S4 ({payload['start_at']}) difere do instante da inspeção"
+                         f" ({to_iso(row['origin_at'])}): S4 em replay; aceito pelo correlation_id.")
             if expires<=self.clock(): state,detail,url='EXPIRED','Evidência já expirada ao chegar.',None
             conn.execute('UPDATE commands SET response_clip_id=%s WHERE command_id=%s',(payload['clip_id'],row['command_id']))
             self._state(conn,row,'COMPLETED',state,detail,message=message,clip_id=payload['clip_id'],url=url,expires=expires)

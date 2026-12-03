@@ -22,6 +22,7 @@ export function cacheEvidenceElements(root = document) {
   return {
     frame: root.querySelector(".evidence-frame"),
     image: root.querySelector("#evidence-image"),
+    video: root.querySelector("#evidence-video"),
     placeholder: root.querySelector("#evidence-placeholder"),
     placeholderIcon: root.querySelector("#evidence-placeholder-icon"),
     placeholderTitle: root.querySelector("#evidence-placeholder-title"),
@@ -37,6 +38,10 @@ function showPlaceholder(state, elements) {
 
   elements.image.hidden = true;
   elements.image.removeAttribute("src");
+  if (elements.video) {
+    elements.video.hidden = true;
+    elements.video.removeAttribute("src");
+  }
   elements.placeholder.hidden = false;
   elements.placeholderIcon.textContent = presentation.icon;
   elements.placeholderTitle.textContent = presentation.title;
@@ -57,6 +62,24 @@ export function renderEvidence(evidence, inspectionId, elements) {
   elements.stateTag.textContent = EVIDENCE_PRESENTATION.AVAILABLE.tag;
   elements.frame.dataset.evidenceState = "AVAILABLE";
   elements.placeholder.hidden = true;
+  // O S4 entrega MP4 até para snapshot: a mídia servida pelo A1 (/media) ou .mp4 vai no player.
+  const isVideo = elements.video && /(\/media$|\.mp4$)/.test(new URL(evidence.url, "http://a1").pathname);
+  if (isVideo) {
+    elements.image.hidden = true;
+    elements.image.removeAttribute("src");
+    elements.video.hidden = false;
+    elements.video.setAttribute("aria-label", `Clipe do S4 da inspeção ${inspectionId}`);
+    elements.video.onerror = () => {
+      elements.video.onerror = null;
+      showPlaceholder("LOAD_FAILED", elements);
+    };
+    if (elements.video.getAttribute("src") !== evidence.url) elements.video.src = evidence.url;
+    return;
+  }
+  if (elements.video) {
+    elements.video.hidden = true;
+    elements.video.removeAttribute("src");
+  }
   elements.image.hidden = false;
   elements.image.alt = `Imagem da caixa na inspeção ${inspectionId}`;
   elements.image.onerror = () => {
