@@ -63,7 +63,7 @@ try {
   await send("Page.navigate", { url: base });
   await waitFor(`document.querySelector('#correct-result')?.disabled === false && document.querySelectorAll('#queue-items button').length === 2`);
   await shot("01-fila-desktop.png");
-  await evaluate(`document.querySelector('#correct-result').click()`);
+  await evaluate(`document.querySelector('#auto-next').checked=false; document.querySelector('#correct-result').click()`);
   await waitFor(`document.querySelector('#action-feedback').textContent.includes('operador')`);
   await evaluate(`document.querySelector('#operator-id').value='op-samuel'; document.querySelector('#review-reason').value='Furo confirmado na conferência manual.'; document.querySelector('#review-status').value='REJECTED'; document.querySelector('#review-class').value='FURADO'; document.querySelector('#correct-result').click()`);
   await waitFor(`document.querySelector('#action-feedback').textContent.includes('API fake às') && document.querySelectorAll('#queue-items button').length === 1 && document.querySelector('#review-history').textContent.includes('Furo confirmado') && document.querySelector('#correct-result').disabled === false`);

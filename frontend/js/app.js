@@ -41,6 +41,20 @@ const demoPanel = document.querySelector("#demo-panel");
 const decisionInputs = [...document.querySelectorAll('input[name="decision"]')];
 const classField = classInput.closest(".operator-field");
 const OPERATOR_KEY = "a1.operator";
+const AUTO_NEXT_KEY = "a1.autoNext";
+const autoNextInput = document.querySelector("#auto-next");
+let queueIds = [];
+
+function restoreAutoNext() { try { autoNextInput.checked = localStorage.getItem(AUTO_NEXT_KEY) !== "0"; } catch {} }
+function rememberAutoNext() { try { localStorage.setItem(AUTO_NEXT_KEY, autoNextInput.checked ? "1" : "0"); } catch {} }
+
+// Próxima caixa da fila depois de uma decisão: a que ocupava a mesma posição, senão a primeira.
+function pickNextInQueue(reviewedId, previousIds) {
+  const candidates = queueIds.filter((id) => id !== reviewedId);
+  if (!candidates.length) return null;
+  const index = previousIds.indexOf(reviewedId);
+  return candidates[index < 0 ? 0 : Math.min(index, candidates.length - 1)];
+}
 
 // Lembrar o operador é só conveniência local; sem storage a tela funciona igual.
 function rememberOperator() { try { localStorage.setItem(OPERATOR_KEY, operatorInput.value.trim()); } catch {} }
@@ -72,6 +86,7 @@ async function refreshQueue() {
       ? `${queue.total} ${queue.total === 1 ? "caixa espera" : "caixas esperam"} sua decisão${dataSource.mode === "FAKE" ? " (demonstração)" : ""}.`
       : "Nenhuma caixa esperando revisão.";
     queueItems.replaceChildren();
+    queueIds = queue.items.map((view) => view.inspection_id);
     for (const view of queue.items) {
       const button = buildInspectionRow(view, async () => {
         if (reviewBusy) return;
@@ -137,7 +152,7 @@ async function refreshHealth() {
   renderConnectivity(await dataSource.checkHealth(), connectivityElements);
 }
 
-async function loadCurrentInspection({ silent = false } = {}) {
+async function loadCurrentInspection({ silent = false, keepFeedback = false } = {}) {
   if (reviewBusy || (silent && editing)) return;
   const token = ++loadToken;
 
@@ -159,7 +174,7 @@ async function loadCurrentInspection({ silent = false } = {}) {
       !silent || JSON.stringify(view) !== JSON.stringify(currentView);
     if (changed) {
       showInspection(view);
-      if (!silent) {
+      if (!silent && !keepFeedback) {
         actionFeedback.textContent = "Nenhuma ação registrada.";
         delete actionFeedback.dataset.tone;
       }
@@ -181,6 +196,12 @@ async function submitReview(action) {
     operatorInput.focus();
     return;
   }
+  if (action === "CORRECT" && statusInput.value === "REJECTED" && !classInput.value) {
+    actionFeedback.textContent = "Escolha o defeito encontrado para reprovar a caixa.";
+    actionFeedback.dataset.tone = "warning";
+    classInput.focus();
+    return;
+  }
   if (!reasonInput.value.trim()) {
     actionFeedback.textContent = "Escreva o motivo da decisão antes de registrar.";
     actionFeedback.dataset.tone = "warning";
@@ -196,6 +217,8 @@ async function submitReview(action) {
   rememberOperator();
   actionFeedback.dataset.tone = "busy";
   actionFeedback.textContent = "Registrando…";
+  let nextId = null;
+  let reviewedId = null;
 
   try {
     const receipt = await dataSource.submitReview(currentView.inspection_id, {
@@ -216,7 +239,10 @@ async function submitReview(action) {
     try {
       showInspection(await dataSource.loadInspection(receipt.inspection.inspection_id));
     } catch (error) { actionFeedback.textContent += ` Gravação recebida; falha ao reler: ${error.message}`; }
+    reviewedId = receipt.inspection.inspection_id;
+    const previousIds = queueIds;
     await refreshQueue();
+    if (autoNextInput.checked) nextId = pickNextInQueue(reviewedId, previousIds);
   } catch (error) {
     actionFeedback.dataset.tone = "warning";
     actionFeedback.textContent = `A decisão não foi registrada: ${error.message}`;
@@ -226,6 +252,25 @@ async function submitReview(action) {
     reviewButton.disabled = !currentView;
     if (currentView) refreshReviewDetails(currentView);
   }
+  if (reviewedId && autoNextInput.checked) await openNext(nextId);
+}
+
+async function openNext(nextId) {
+  if (!nextId) {
+    actionFeedback.textContent += " A fila de revisão terminou.";
+    return;
+  }
+  selectedInspectionId = nextId;
+  editing = false;
+  reasonInput.value = "";
+  await loadCurrentInspection({ keepFeedback: true });
+  actionFeedback.textContent += " Próxima caixa aberta.";
+  const heading = document.querySelector("#inspection-section-title");
+  if (heading.getBoundingClientRect().top < 0) {
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+  }
+  heading.focus({ preventScroll: true });
 }
 
 function syncDemoQuery(demo) {
@@ -331,6 +376,8 @@ function initializeApp() {
 
   describeMode();
   restoreOperator();
+  restoreAutoNext();
+  autoNextInput.addEventListener("change", rememberAutoNext);
   setupSectionNavigation();
   bindInteractions();
 
