@@ -3,6 +3,7 @@ import { clampRatio, formatDateTime, formatPercentage } from "./ui/format.js";
 import {
   getResultPresentation,
   getSeverityLabel,
+  getStatusPresentation,
   renderResultBadge,
   renderStatus,
 } from "./status.js";
@@ -62,10 +63,10 @@ function renderDecision(view, elements) {
 
   renderStatus(decision.status, elements.status);
   elements.status.origin.textContent = byOperator
-    ? `DECISÃO DO OPERADOR · ${decision.decided_by}`
-    : "DECISÃO AUTOMÁTICA DA TRIAGEM";
+    ? `Decisão de ${decision.decided_by}`
+    : "Decisão automática da triagem";
   elements.status.reason.textContent = byOperator
-    ? `${decision.reason} Automática: ${view.triage.status} — ${view.triage.reason}`
+    ? `${decision.reason} (A triagem automática tinha dado: ${getStatusPresentation(view.triage.status).label.toLowerCase()}.)`
     : decision.reason;
 }
 
@@ -80,7 +81,7 @@ export function renderInspection(view, elements, evidenceElements) {
   elements.versionModel.textContent = view.versions.model;
   elements.versionTaxonomy.textContent = view.versions.taxonomy;
   elements.versionPolicy.textContent = view.versions.policy;
-  elements.finalClass.textContent = `Classe final: ${view.final_decision ? view.final_decision.defect_class ?? "sem classe conhecida" : view.analysis.defect?.defect_class ?? "sem classe conhecida"}`;
+  elements.finalClass.textContent = `Defeito registrado: ${view.final_decision ? view.final_decision.defect_class ?? "nenhum" : view.analysis.defect?.defect_class ?? "nenhum"}`;
 
   renderAnalysis(view.analysis, elements);
   renderDecision(view, elements);

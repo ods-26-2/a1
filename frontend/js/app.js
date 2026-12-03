@@ -10,6 +10,7 @@ import { cacheViewStateElements, setViewState } from "./ui/viewState.js";
 import { setupInspectionHistory } from "./history.js";
 import { setupReports } from "./reports.js";
 import { setupSectionNavigation } from "./ui/sectionNavigation.js";
+import { buildInspectionRow } from "./ui/itemRow.js";
 
 const ERROR_TITLES = Object.freeze({
   [API_ERROR_KINDS.NETWORK]: "API A1 inacessível",
@@ -37,6 +38,22 @@ const actionFeedback = document.querySelector("#action-feedback");
 const persistenceTag = document.querySelector("#persistence-tag");
 const apiModeTag = document.querySelector("#api-mode-tag");
 const demoPanel = document.querySelector("#demo-panel");
+const decisionInputs = [...document.querySelectorAll('input[name="decision"]')];
+const classField = classInput.closest(".operator-field");
+const OPERATOR_KEY = "a1.operator";
+
+// Lembrar o operador é só conveniência local; sem storage a tela funciona igual.
+function rememberOperator() { try { localStorage.setItem(OPERATOR_KEY, operatorInput.value.trim()); } catch {} }
+function restoreOperator() { try { operatorInput.value = localStorage.getItem(OPERATOR_KEY) ?? ""; } catch {} }
+
+// O seletor oculto #review-status é a fonte de verdade enviada à API; os botões refletem ele.
+function syncDecisionChoice() {
+  for (const input of decisionInputs) input.checked = input.value === statusInput.value;
+  const approved = statusInput.value === "APPROVED";
+  classInput.disabled = approved;
+  if (approved) classInput.value = "";
+  classField.hidden = approved;
+}
 
 let dataSource;
 let currentView = null;
@@ -51,24 +68,24 @@ async function refreshQueue() {
   try {
     const queue = await dataSource.loadReviewQueue({ limit: 20, offset: queueOffset });
     if (queueOffset && !queue.items.length) { queueOffset = Math.max(0, queueOffset - 20); return refreshQueue(); }
-    queueSummary.textContent = `${queue.total} inspeção(ões) aguardando revisão${dataSource.mode === "FAKE" ? " · demonstração sem persistência" : ""}.`;
+    queueSummary.textContent = queue.total
+      ? `${queue.total} ${queue.total === 1 ? "caixa espera" : "caixas esperam"} sua decisão${dataSource.mode === "FAKE" ? " (demonstração)" : ""}.`
+      : "Nenhuma caixa esperando revisão.";
     queueItems.replaceChildren();
     for (const view of queue.items) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = `${view.inspection_id} · ${view.origin.source_id} · ${view.analysis.result}`;
-      button.addEventListener("click", async () => {
+      const button = buildInspectionRow(view, async () => {
         if (reviewBusy) return;
         selectedInspectionId = view.inspection_id;
         editing = false;
         reasonInput.value = "";
         await loadCurrentInspection();
       });
+      if (view.inspection_id === currentView?.inspection_id) button.setAttribute("aria-current", "true");
       queueItems.append(button);
     }
     document.querySelector("#queue-previous").disabled = queueOffset === 0;
     document.querySelector("#queue-next").disabled = queueOffset + queue.limit >= queue.total;
-  } catch (error) { queueSummary.textContent = `Fila não disponível: ${error.message}`; }
+  } catch (error) { queueSummary.textContent = `Não foi possível carregar a fila: ${error.message}`; }
 }
 
 async function refreshReviewDetails(view) {
@@ -79,22 +96,21 @@ async function refreshReviewDetails(view) {
       dataSource.loadReviewOptions(view.inspection_id), dataSource.loadHistory(view.inspection_id),
     ]);
     if (token !== detailsToken || currentView?.inspection_id !== view.inspection_id) return;
-    classInput.replaceChildren(new Option("Sem classe conhecida", ""));
-    for (const item of options.classes) classInput.add(new Option(`${item.name} (${item.defect_class})`, item.defect_class));
+    classInput.replaceChildren(new Option("Sem defeito conhecido", ""));
+    for (const item of options.classes) classInput.add(new Option(item.name, item.defect_class));
     const final = view.final_decision;
     statusInput.value = (final ?? view.triage).status;
     classInput.value = final ? final.defect_class ?? "" : view.analysis.defect?.defect_class ?? "";
-    classInput.disabled = statusInput.value === "APPROVED";
-    if (classInput.disabled) classInput.value = "";
+    syncDecisionChoice();
     historyList.replaceChildren();
     for (const entry of history.reviews) {
       const item = document.createElement("li");
-      item.textContent = `${formatTime(entry.decided_at)} · ${entry.decided_by} · ${entry.status} · ${entry.defect_class ?? "sem classe"} · ${entry.reason}`;
+      item.textContent = `${formatTime(entry.decided_at)} · ${entry.decided_by}: ${getStatusPresentation(entry.status).label.toLowerCase()}${entry.defect_class ? ` (${entry.defect_class})` : ""}. ${entry.reason}`;
       historyList.append(item);
     }
-    if (!history.reviews.length) historyList.textContent = "Nenhuma revisão registrada.";
+    if (!history.reviews.length) historyList.textContent = "Ninguém revisou esta caixa ainda.";
     correctButton.disabled = reviewBusy;
-  } catch (error) { historyList.textContent = `Não foi possível carregar revisões/classes: ${error.message}`; }
+  } catch (error) { historyList.textContent = `Não foi possível carregar as revisões: ${error.message}`; }
 }
 
 function showLoadError(error) {
@@ -109,6 +125,10 @@ function showLoadError(error) {
 function showInspection(view) {
   currentView = view;
   renderInspection(view, inspectionElements, evidenceElements);
+  for (const row of queueItems.children) {
+    if (row.lastChild?.textContent === view.inspection_id) row.setAttribute("aria-current", "true");
+    else row.removeAttribute("aria-current");
+  }
   setViewState("ready", viewStateElements);
   refreshReviewDetails(view);
 }
@@ -141,6 +161,7 @@ async function loadCurrentInspection({ silent = false } = {}) {
       showInspection(view);
       if (!silent) {
         actionFeedback.textContent = "Nenhuma ação registrada.";
+        delete actionFeedback.dataset.tone;
       }
     }
   } catch (error) {
@@ -155,12 +176,14 @@ async function submitReview(action) {
     return;
   }
   if (!operatorInput.value.trim()) {
-    actionFeedback.textContent = "Informe a identificação do operador antes de registrar.";
+    actionFeedback.textContent = "Informe seu nome ou matrícula de operador antes de registrar.";
+    actionFeedback.dataset.tone = "warning";
     operatorInput.focus();
     return;
   }
   if (!reasonInput.value.trim()) {
-    actionFeedback.textContent = "Informe o motivo da revisão antes de registrar.";
+    actionFeedback.textContent = "Escreva o motivo da decisão antes de registrar.";
+    actionFeedback.dataset.tone = "warning";
     reasonInput.focus();
     return;
   }
@@ -170,7 +193,9 @@ async function submitReview(action) {
   confirmButton.disabled = true;
   reviewButton.disabled = true;
   correctButton.disabled = true;
-  actionFeedback.textContent = "Registrando ação na API A1…";
+  rememberOperator();
+  actionFeedback.dataset.tone = "busy";
+  actionFeedback.textContent = "Registrando…";
 
   try {
     const receipt = await dataSource.submitReview(currentView.inspection_id, {
@@ -184,15 +209,17 @@ async function submitReview(action) {
     reasonInput.value = "";
     const label = getStatusPresentation(receipt.inspection.final_decision.status).label;
     const time = formatTime(receipt.recorded_at);
+    actionFeedback.dataset.tone = "done";
     actionFeedback.textContent = receipt.persisted
-      ? `${label} registrada no backend A1 às ${time} (${receipt.review_id}).`
-      : `${label} registrada na API fake às ${time} (${receipt.review_id}). Nenhum dado foi persistido.`;
+      ? `Caixa ${label.toLowerCase()}. Decisão gravada às ${time}.`
+      : `Caixa ${label.toLowerCase()} na API fake às ${time}. Nada foi gravado (demonstração).`;
     try {
       showInspection(await dataSource.loadInspection(receipt.inspection.inspection_id));
     } catch (error) { actionFeedback.textContent += ` Gravação recebida; falha ao reler: ${error.message}`; }
     await refreshQueue();
   } catch (error) {
-    actionFeedback.textContent = `Ação não registrada: ${error.message}`;
+    actionFeedback.dataset.tone = "warning";
+    actionFeedback.textContent = `A decisão não foi registrada: ${error.message}`;
   } finally {
     reviewBusy = false;
     confirmButton.disabled = !currentView;
@@ -267,10 +294,13 @@ function bindInteractions() {
   reviewButton.addEventListener("click", () => submitReview("SEND_TO_REVIEW"));
   correctButton.addEventListener("click", () => submitReview("CORRECT"));
   for (const input of [operatorInput, reasonInput, statusInput, classInput]) input.addEventListener("input", () => { editing = true; });
-  statusInput.addEventListener("change", () => {
-    classInput.disabled = statusInput.value === "APPROVED";
-    if (classInput.disabled) classInput.value = "";
+  statusInput.addEventListener("change", syncDecisionChoice);
+  for (const input of decisionInputs) input.addEventListener("change", () => {
+    statusInput.value = input.value;
+    editing = true;
+    syncDecisionChoice();
   });
+  document.querySelector("#operator-form").addEventListener("submit", (event) => event.preventDefault());
   document.querySelector("#queue-refresh").addEventListener("click", () => refreshQueue());
   document.querySelector("#queue-previous").addEventListener("click", () => { queueOffset = Math.max(0, queueOffset - 20); refreshQueue(); });
   document.querySelector("#queue-next").addEventListener("click", () => { queueOffset += 20; refreshQueue(); });
@@ -286,9 +316,9 @@ function bindInteractions() {
 
 function describeMode() {
   const fake = dataSource.mode === "FAKE";
-  apiModeTag.textContent = fake ? "API FAKE" : "API REAL";
+  apiModeTag.textContent = fake ? "Demonstração" : "Linha ao vivo";
   apiModeTag.classList.toggle("api-mode-tag--fake", fake);
-  persistenceTag.textContent = fake ? "API fake · sem persistência" : "Gravação no backend A1";
+  persistenceTag.textContent = fake ? "Nada é gravado" : "Fica registrada com seu nome";
 }
 
 function initializeApp() {
@@ -300,6 +330,7 @@ function initializeApp() {
   }
 
   describeMode();
+  restoreOperator();
   setupSectionNavigation();
   bindInteractions();
 

@@ -1,5 +1,5 @@
 import { inspectionSearchOptions } from "./data/inspectionSearch.js";
-import { formatDateTime } from "./ui/format.js";
+import { buildInspectionRow } from "./ui/itemRow.js";
 
 export function readHistoryFilters(form) {
   const values = new FormData(form);
@@ -28,14 +28,8 @@ export function setupInspectionHistory(dataSource, selectInspection, root = docu
       const page = await dataSource.searchInspections(filters);
       if (current !== token) return;
       applied = filters;
-      summary.textContent = page.total ? `${page.total} inspeção(ões) · exibindo ${page.items.length ? page.offset + 1 : 0}–${page.offset + page.items.length}${dataSource.mode === "FAKE" ? " · demonstração sem persistência" : ""}.` : "Nenhuma inspeção encontrada para estes filtros.";
-      for (const view of page.items) {
-        const button = root.createElement("button");
-        button.type = "button";
-        button.textContent = `${formatDateTime(view.times.captured_at)} · ${view.inspection_id} · ${view.origin.source_id} · ${view.analysis.result} · ${view.analysis.defect?.defect_class ?? "sem defeito conhecido"}`;
-        button.addEventListener("click", () => selectInspection(view.inspection_id));
-        items.append(button);
-      }
+      summary.textContent = page.total ? `${page.total} ${page.total === 1 ? "inspeção" : "inspeções"} · mostrando ${page.items.length ? page.offset + 1 : 0} a ${page.offset + page.items.length}${dataSource.mode === "FAKE" ? " · demonstração, nada é gravado" : ""}.` : "Nenhuma inspeção encontrada com estes filtros. Amplie o período ou limpe os filtros.";
+      for (const view of page.items) items.append(buildInspectionRow(view, selectInspection, root));
       previous.disabled = page.offset === 0;
       next.disabled = page.offset + page.limit >= page.total;
     } catch (error) {
