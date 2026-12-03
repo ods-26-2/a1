@@ -48,6 +48,8 @@ def build_services(
         reviews=ReviewService(repository, inspections, clock),
         p7=P7Adapter(repository, clock),
         s4=S4Adapter(repository, clock,
+                     # O S4 gera ~1 clipe a cada 10 s, em fila: prazo maior evita descartar clipes tardios.
+                     timeout=float(os.getenv("S4_TIMEOUT_S", "30")),
                      strict_window=os.getenv("S4_STRICT_WINDOW", "1").strip() != "0",
                      media_proxy=bool(os.getenv("S4_MEDIA_BASE_URL", "").strip())),
         s5=S5Adapter(repository, clock),
