@@ -36,6 +36,8 @@ services:
       S4_ENABLED: ${S4_ENABLED:-0}
       # S4 em replay (homologação): 0 aceita o clipe pelo correlation_id mesmo com outra janela
       S4_STRICT_WINDOW: ${S4_STRICT_WINDOW:-1}
+      # Prazo (s) para o S4 responder a cada pedido de snapshot
+      S4_TIMEOUT_S: ${S4_TIMEOUT_S:-30}
       # API HTTP do S4; com ela o A1 serve a mídia s4://clips/... em /api/v1/evidence/<id>/media
       S4_MEDIA_BASE_URL: ${S4_MEDIA_BASE_URL:-}
       S5_ENABLED: ${S5_ENABLED:-0}
