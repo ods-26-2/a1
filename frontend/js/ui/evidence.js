@@ -3,18 +3,18 @@
 import { formatDateTime } from "./format.js";
 
 const EVIDENCE_PRESENTATION = Object.freeze({
-  AVAILABLE: Object.freeze({ tag: "S4 · DISPONÍVEL", icon: "", title: "" }),
-  PENDING: Object.freeze({ tag: "S4 · PENDENTE", icon: "…", title: "Evidência pendente" }),
+  AVAILABLE: Object.freeze({ tag: "Imagem do S4", icon: "", title: "" }),
+  PENDING: Object.freeze({ tag: "Aguardando S4", icon: "…", title: "Imagem ainda não chegou" }),
   UNAVAILABLE: Object.freeze({
-    tag: "S4 · INDISPONÍVEL",
+    tag: "S4 fora do ar",
     icon: "!",
-    title: "Evidência indisponível",
+    title: "Imagem indisponível",
   }),
-  EXPIRED: Object.freeze({ tag: "S4 · EXPIRADA", icon: "⌛", title: "Evidência expirada" }),
+  EXPIRED: Object.freeze({ tag: "Imagem expirada", icon: "⌛", title: "A imagem desta caixa expirou" }),
   LOAD_FAILED: Object.freeze({
-    tag: "S4 · FALHA",
+    tag: "Falha na imagem",
     icon: "!",
-    title: "Falha ao carregar a mídia",
+    title: "Não foi possível abrir a imagem",
   }),
 });
 
@@ -58,7 +58,7 @@ export function renderEvidence(evidence, inspectionId, elements) {
   elements.frame.dataset.evidenceState = "AVAILABLE";
   elements.placeholder.hidden = true;
   elements.image.hidden = false;
-  elements.image.alt = `Evidência S4 da inspeção ${inspectionId}`;
+  elements.image.alt = `Imagem da caixa na inspeção ${inspectionId}`;
   elements.image.onerror = () => {
     elements.image.onerror = null;
     showPlaceholder("LOAD_FAILED", elements);

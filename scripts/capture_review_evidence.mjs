@@ -69,7 +69,7 @@ try {
   await waitFor(`document.querySelector('#action-feedback').textContent.includes('API fake às') && document.querySelectorAll('#queue-items button').length === 1 && document.querySelector('#review-history').textContent.includes('Furo confirmado') && document.querySelector('#correct-result').disabled === false`);
   const finalClass = await evaluate(`document.querySelector('#final-class').textContent`);
   if (!finalClass.includes("FURADO")) throw new Error("Classe final não atualizada.");
-  if (!(await evaluate(`document.querySelector('#analysis-result').textContent`)).includes("INCERTO")) {
+  if (!(await evaluate(`document.querySelector('#analysis-result').textContent`)).toUpperCase().includes("INCERTO")) {
     // The badge may use the Portuguese presentation; verify the class remained absent.
     if ((await evaluate(`document.querySelector('#classification-id').textContent`)) !== "nenhuma") throw new Error("Análise original alterada.");
   }

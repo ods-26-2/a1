@@ -5,20 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Interface de inspeção e triagem do projeto acadêmico VER-1."
+      content="Posto de qualidade VER-1: inspeção e triagem de caixas na linha."
     />
     <!-- Implantação com backend A1: informar a base da API, ex.: /api/v1/ -->
     <meta name="a1-api-base" content="" />
-    <title>Inspeção Atual | VER-1</title>
+    <title>Posto de qualidade | VER-1</title>
     <link rel="stylesheet" href="./css/styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#inspection-section-title">Pular para a inspeção</a>
+
     <header class="app-header">
-      <div class="brand" aria-label="VER-1 — Sistema de Inspeção e Triagem">
+      <div class="brand" aria-label="VER-1, posto de qualidade da linha 01">
         <span class="brand__mark" aria-hidden="true">V1</span>
-        <div>
-          <strong>VER-1</strong>
-          <span>Sistema de Inspeção e Triagem</span>
+        <div class="brand__text">
+          <strong>Posto de qualidade</strong>
+          <span>VER-1 · Linha 01</span>
         </div>
       </div>
 
@@ -29,32 +31,21 @@
         aria-live="polite"
       >
         <span class="system-state__dot" aria-hidden="true"></span>
-        <span>
-          <strong id="system-state-label">VERIFICANDO API</strong>
-          <small id="system-state-detail">Consultando saúde do backend A1</small>
+        <span class="system-state__text">
+          <strong id="system-state-label">Verificando sistema</strong>
+          <small id="system-state-detail">Consultando o backend A1</small>
         </span>
       </div>
     </header>
 
     <nav id="section-navigation" class="section-navigation" aria-label="Seções do A1">
+      <a href="#queue-title">Fila de revisão</a>
+      <a href="#inspection-section-title">Inspeção</a>
       <a href="#history-title">Histórico</a>
       <a href="#reports-title">Relatórios</a>
-      <a href="#queue-title">Fila de revisão</a>
-      <a href="#inspection-section-title">Inspeção exibida</a>
     </nav>
 
-    <main class="inspection-page">
-      <div class="page-heading">
-        <div>
-          <p class="eyebrow">POSTO DE QUALIDADE · LINHA 01</p>
-          <h1>Inspeção atual</h1>
-        </div>
-        <p class="inspection-code">
-          Inspeção <strong id="inspection-id">—</strong>
-          <span id="api-mode-tag" class="api-mode-tag">API —</span>
-        </p>
-      </div>
-
+    <main class="page">
       <div id="app-error" class="app-error" role="alert" hidden>
         <div>
           <strong id="app-error-title">Falha ao carregar a inspeção</strong>
@@ -66,255 +57,288 @@
       </div>
 
       <div id="empty-state" class="empty-state" role="status" hidden>
-        <strong>Aguardando inspeção</strong>
-        <p>A API A1 ainda não recebeu nenhuma análise do I8.</p>
+        <strong>Nenhuma caixa inspecionada ainda</strong>
+        <p>Assim que o I8 analisar a primeira caixa da linha, ela aparece aqui.</p>
       </div>
 
-      <section class="review-queue" aria-labelledby="history-title">
-        <h2 id="history-title" tabindex="-1">Histórico de inspeções</h2>
-        <p>Filtre pela captura (UTC), resultado e defeito originais do I8. Selecione uma inspeção para abrir os detalhes e revisões abaixo.</p>
-        <form id="history-filters" class="history-filters">
-          <label>Captura a partir de (UTC)<input type="datetime-local" step="0.001" name="captured_from" /></label>
-          <label>Captura antes de (UTC, exclusivo)<input type="datetime-local" step="0.001" name="captured_to" /></label>
-          <label>Resultado I8<select name="result"><option value="">Todos</option><option>CONFORMING</option><option>NON_CONFORMING</option><option>ANOMALY</option><option>UNCERTAIN</option></select></label>
-          <label>Origem exata<input name="source_id" maxlength="256" placeholder="source_id" /></label>
-          <label>Defeito original<input name="defect_class" maxlength="128" pattern="[A-Z][A-Z0-9_]*" placeholder="Ex.: AMASSADO" /></label>
-          <div class="queue-navigation"><button type="submit">Buscar</button><button type="reset">Limpar filtros</button></div>
-        </form>
-        <p id="history-summary" role="status" aria-live="polite">Carregando histórico…</p>
-        <div id="history-items" class="queue-items"></div>
-        <div class="queue-navigation"><button id="history-previous" type="button" disabled>Anterior</button><button id="history-next" type="button" disabled>Próximas</button></div>
-      </section>
-
-      <section class="review-queue" aria-labelledby="reports-title">
-        <h2 id="reports-title" tabindex="-1">Relatórios locais</h2>
-        <p>Recorrência e causas usam os filtros de histórico acima, com início e fim obrigatórios (até 31 dias e 5000 inspeções). Causa provável é hipótese do operador, não classificação do I8.</p>
-        <div class="queue-navigation">
-          <label>Relatório <select id="report-kind"><option value="recurrence">Recorrência de defeitos</option><option value="causes">Causas declaradas</option><option value="inspection">Inspeção exibida</option></select></label>
-          <button id="report-generate" type="button">Gerar relatório</button>
-          <button id="report-json" type="button" disabled>Baixar JSON</button>
-          <button id="report-csv" type="button" disabled>Baixar CSV</button>
-        </div>
-        <p id="report-summary" role="status" aria-live="polite">Selecione o relatório e gere os resultados.</p>
-        <div id="report-results" class="report-results"></div>
-        <details><summary>Registrar causa operacional provável</summary>
-          <p>A hipótese precisa de fundamentação. Um novo registro substitui a hipótese vigente nos agregados e preserva os anteriores na auditoria. Motivo de revisão e classe de defeito permanecem separados.</p>
-          <button id="cause-use-current" type="button">Vincular à inspeção exibida</button>
-          <form id="cause-form" class="history-filters">
-            <label>Inspeção vinculada<input id="cause-inspection-id" readonly required /></label>
-            <label>Operador<input name="operator" maxlength="64" required /></label>
-            <label>Causa provável declarada<input name="cause" maxlength="200" required /></label>
-            <label>Fundamentação observada<textarea name="basis" maxlength="1000" required></textarea></label>
-            <button id="cause-submit" type="submit">Registrar hipótese</button>
-          </form>
-          <p id="cause-feedback" role="status" aria-live="polite">Vincule uma inspeção antes de preencher.</p>
-        </details>
-      </section>
-
-      <section class="review-queue" aria-labelledby="queue-title">
-        <div class="panel-heading"><h2 id="queue-title" tabindex="-1">Fila de revisão</h2>
-          <button id="queue-refresh" class="button button--ghost" type="button">Atualizar fila</button></div>
-        <p id="queue-summary" role="status">Carregando fila…</p>
-        <div id="queue-items" class="queue-items"></div>
-        <div class="queue-navigation">
-          <button id="queue-previous" type="button">Anterior</button>
-          <button id="queue-next" type="button">Próximas</button>
-          <button id="show-current" type="button">Voltar à inspeção atual</button>
-        </div>
-      </section>
-
-      <h2 id="inspection-section-title" tabindex="-1">Inspeção exibida</h2>
-      <section
-        id="inspection-layout"
-        class="inspection-layout"
-        aria-label="Resultado da inspeção atual"
-        aria-busy="true"
-        data-view-state="loading"
-      >
-        <div id="loading-state" class="loading-state" role="status">
-          <span class="loading-state__spinner" aria-hidden="true"></span>
-          Carregando inspeção da API A1…
-        </div>
-
-        <article class="evidence-panel" aria-labelledby="evidence-title">
-          <div class="panel-heading">
-            <div>
-              <p class="panel-kicker">EVIDÊNCIA S4</p>
-              <h2 id="evidence-title">Imagem da peça</h2>
-            </div>
-            <span id="evidence-state-tag" class="source-tag">—</span>
+      <div class="workstation">
+        <aside class="queue-panel" aria-labelledby="queue-title">
+          <div class="queue-panel__head">
+            <h2 id="queue-title" tabindex="-1">Fila de revisão</h2>
+            <button id="queue-refresh" class="button button--quiet button--small" type="button">
+              Atualizar
+            </button>
           </div>
-
-          <figure class="evidence-frame">
-            <img id="evidence-image" alt="" width="1536" height="1024" hidden />
-            <div id="evidence-placeholder" class="evidence-placeholder">
-              <span id="evidence-placeholder-icon" aria-hidden="true">…</span>
-              <strong id="evidence-placeholder-title">Evidência não carregada</strong>
-              <small>Nenhuma imagem substituta é exibida.</small>
-            </div>
-            <figcaption id="evidence-detail">—</figcaption>
-          </figure>
-
-          <dl class="evidence-meta">
-            <div>
-              <dt>Origem</dt>
-              <dd id="origin-source">—</dd>
-            </div>
-            <div>
-              <dt>Capturada em</dt>
-              <dd id="captured-at">—</dd>
-            </div>
-            <div>
-              <dt>Quadro · detecção</dt>
-              <dd id="origin-frame">—</dd>
-            </div>
-            <div>
-              <dt>Caixa (bbox)</dt>
-              <dd id="origin-bbox">—</dd>
-            </div>
-            <div>
-              <dt>Clipe S4</dt>
-              <dd id="evidence-clip">—</dd>
-            </div>
-            <div>
-              <dt>Validade da mídia</dt>
-              <dd id="evidence-expires">—</dd>
-            </div>
-          </dl>
-        </article>
-
-        <section class="result-panel" aria-label="Decisão da triagem">
-          <div id="status-banner" class="status-banner" role="status" aria-live="polite">
-            <span id="status-icon" class="status-banner__icon" aria-hidden="true"></span>
-            <div>
-              <span id="status-origin" class="status-banner__label">DECISÃO DA TRIAGEM</span>
-              <strong id="status-text">—</strong>
-              <p id="status-reason" class="status-banner__reason">—</p>
-            </div>
+          <p id="queue-summary" class="queue-panel__summary" role="status">Carregando fila…</p>
+          <div id="queue-items" class="item-list item-list--queue"></div>
+          <div class="pager">
+            <button id="queue-previous" class="button button--quiet button--small" type="button">Anterior</button>
+            <button id="queue-next" class="button button--quiet button--small" type="button">Próximas</button>
           </div>
+          <button id="show-current" class="button button--ghost queue-panel__current" type="button">
+            Ir para a caixa mais recente
+          </button>
+        </aside>
 
-          <div class="defect-summary">
-            <div class="defect-summary__kicker">
-              <p class="panel-kicker">RESULTADO I8</p>
-              <span id="analysis-result" class="result-badge">—</span>
-            </div>
-            <div class="defect-heading">
-              <h2 id="classification-name">—</h2>
-              <span id="severity" class="severity-badge" hidden>—</span>
-            </div>
-            <p id="classification-description">—</p>
-            <p class="classification-code">
-              Classe: <strong id="classification-id">—</strong>
+        <section class="inspection" aria-labelledby="inspection-section-title">
+          <div class="inspection__head">
+            <h2 id="inspection-section-title" tabindex="-1">Inspeção</h2>
+            <p class="inspection-code">
+              <span id="inspection-id">—</span>
+              <span id="api-mode-tag" class="api-mode-tag">—</span>
             </p>
           </div>
 
-          <div class="metrics" aria-label="Indicadores da inferência">
-            <div class="metric metric--confidence">
-              <div class="metric__heading">
-                <div>
-                  <span>Confiança</span>
-                  <small>na decisão do I8 · não calibrada</small>
+          <div
+            id="inspection-layout"
+            class="inspection-layout"
+            aria-label="Caixa em inspeção"
+            aria-busy="true"
+            data-view-state="loading"
+          >
+            <div id="loading-state" class="loading-state" role="status">
+              <span class="loading-state__spinner" aria-hidden="true"></span>
+              Carregando a inspeção…
+            </div>
+
+            <article class="evidence-panel" aria-labelledby="evidence-title">
+              <div class="panel-heading">
+                <h3 id="evidence-title">Imagem da caixa</h3>
+                <span id="evidence-state-tag" class="source-tag">—</span>
+              </div>
+
+              <figure class="evidence-frame">
+                <img id="evidence-image" alt="" width="1536" height="1024" hidden />
+                <div id="evidence-placeholder" class="evidence-placeholder">
+                  <span id="evidence-placeholder-icon" aria-hidden="true">…</span>
+                  <strong id="evidence-placeholder-title">Imagem não carregada</strong>
+                  <small>Nenhuma imagem de outra caixa é mostrada no lugar.</small>
                 </div>
-                <strong id="confidence-value">—</strong>
+                <figcaption id="evidence-detail">—</figcaption>
+              </figure>
+
+              <dl class="evidence-meta">
+                <div><dt>Câmera</dt><dd id="origin-source">—</dd></div>
+                <div><dt>Capturada em</dt><dd id="captured-at">—</dd></div>
+                <div><dt>Quadro e detecção</dt><dd id="origin-frame">—</dd></div>
+                <div><dt>Posição na imagem</dt><dd id="origin-bbox">—</dd></div>
+                <div><dt>Clipe do S4</dt><dd id="evidence-clip">—</dd></div>
+                <div><dt>Imagem válida até</dt><dd id="evidence-expires">—</dd></div>
+              </dl>
+            </article>
+
+            <section class="result-panel" aria-label="Decisão sobre a caixa">
+              <div id="status-banner" class="status-banner verdict" role="status" aria-live="polite">
+                <span class="verdict__hole" aria-hidden="true"></span>
+                <span id="status-icon" class="status-banner__icon" aria-hidden="true"></span>
+                <div class="verdict__body">
+                  <span id="status-origin" class="status-banner__label">Decisão automática</span>
+                  <strong id="status-text">—</strong>
+                  <p id="status-reason" class="status-banner__reason">—</p>
+                </div>
               </div>
-              <div
-                id="confidence-bar"
-                class="confidence-bar"
-                role="progressbar"
-                aria-label="Confiança na decisão do I8"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="0"
-              >
-                <span id="confidence-fill"></span>
+
+              <div class="analysis">
+                <div class="analysis__head">
+                  <span class="analysis__label">O que o I8 viu</span>
+                  <span id="analysis-result" class="result-badge">—</span>
+                </div>
+                <div class="defect-heading">
+                  <h3 id="classification-name">—</h3>
+                  <span id="severity" class="severity-badge" hidden>—</span>
+                </div>
+                <p id="classification-description" class="analysis__text">—</p>
+                <p class="classification-code">Código do defeito: <strong id="classification-id">—</strong></p>
+
+                <div class="metrics" aria-label="Indicadores da análise">
+                  <div class="metric">
+                    <div class="metric__heading">
+                      <span>Confiança do modelo</span>
+                      <strong id="confidence-value">—</strong>
+                    </div>
+                    <div
+                      id="confidence-bar"
+                      class="confidence-bar"
+                      role="progressbar"
+                      aria-label="Confiança do modelo"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      aria-valuenow="0"
+                    >
+                      <span id="confidence-fill"></span>
+                    </div>
+                  </div>
+                  <div class="metric">
+                    <div class="metric__heading">
+                      <span>Parecida com uma caixa boa</span>
+                      <strong id="similarity-value">—</strong>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div class="metric metric--similarity">
-              <span>Similaridade</span>
-              <strong id="similarity-value">—</strong>
-              <small>com a referência do normal</small>
-            </div>
-          </div>
+              <form class="operator-actions" id="operator-form" aria-labelledby="operator-title" novalidate>
+                <div class="operator-actions__heading">
+                  <h3 id="operator-title">Sua decisão</h3>
+                  <span id="persistence-tag" class="persistence-tag">—</span>
+                </div>
 
-          <dl class="versions" aria-label="Versões usadas na inspeção">
-            <div>
-              <dt>Modelo</dt>
-              <dd id="version-model">—</dd>
-            </div>
-            <div>
-              <dt>Taxonomia</dt>
-              <dd id="version-taxonomy">—</dd>
-            </div>
-            <div>
-              <dt>Política</dt>
-              <dd id="version-policy">—</dd>
-            </div>
-          </dl>
+                <fieldset class="decision-choice">
+                  <legend>O que fazer com esta caixa?</legend>
+                  <label class="decision-choice__option decision-choice__option--approve">
+                    <input type="radio" name="decision" value="APPROVED" />
+                    <span>Aprovar</span>
+                  </label>
+                  <label class="decision-choice__option decision-choice__option--reject">
+                    <input type="radio" name="decision" value="REJECTED" />
+                    <span>Reprovar</span>
+                  </label>
+                  <label class="decision-choice__option decision-choice__option--review">
+                    <input type="radio" name="decision" value="REVIEW" />
+                    <span>Deixar em revisão</span>
+                  </label>
+                </fieldset>
+                <select id="review-status" hidden aria-hidden="true" tabindex="-1">
+                  <option value="REVIEW">Revisão pendente</option>
+                  <option value="APPROVED">Aprovar</option>
+                  <option value="REJECTED">Reprovar</option>
+                </select>
 
-          <div class="operator-actions">
-            <div class="operator-actions__heading">
-              <div>
-                <p class="panel-kicker">AÇÃO DO OPERADOR</p>
-                <h2>Revisão</h2>
-              </div>
-              <span id="persistence-tag">—</span>
-            </div>
+                <label class="operator-field" for="review-class">
+                  <span>Defeito encontrado</span>
+                  <select id="review-class"><option value="">Sem defeito conhecido</option></select>
+                </label>
 
-            <label class="operator-field" for="operator-id">
-              <span>Operador</span>
-              <input
-                id="operator-id"
-                name="operator"
-                type="text"
-                autocomplete="username"
-                placeholder="Identificação do operador"
-                required
-              />
-            </label>
+                <div class="operator-fields">
+                  <label class="operator-field" for="operator-id">
+                    <span>Seu nome ou matrícula</span>
+                    <input
+                      id="operator-id"
+                      name="operator"
+                      type="text"
+                      autocomplete="username"
+                      maxlength="64"
+                      placeholder="Ex.: op-samuel"
+                      required
+                    />
+                  </label>
+                  <label class="operator-field" for="review-reason">
+                    <span>Motivo</span>
+                    <textarea id="review-reason" maxlength="1000" rows="2" required placeholder="O que você conferiu na caixa?"></textarea>
+                  </label>
+                </div>
 
-            <label class="operator-field" for="review-reason"><span>Motivo obrigatório</span>
-              <textarea id="review-reason" maxlength="1000" rows="3" required placeholder="Justifique a revisão"></textarea>
-            </label>
-            <div class="review-correction">
-              <label class="operator-field" for="review-status"><span>Decisão corrigida</span>
-                <select id="review-status"><option value="REVIEW">Revisão pendente</option><option value="APPROVED">Aprovar</option><option value="REJECTED">Reprovar</option></select>
-              </label>
-              <label class="operator-field" for="review-class"><span>Classe final</span>
-                <select id="review-class"><option value="">Sem classe conhecida</option></select>
-              </label>
-            </div>
-            <p id="final-class" class="classification-code">Classe final: —</p>
+                <div class="action-buttons">
+                  <button id="correct-result" class="button button--primary button--large" type="button">
+                    Registrar decisão
+                  </button>
+                  <button id="confirm-result" class="button button--ghost" type="button">
+                    Concordar com a triagem
+                  </button>
+                  <button id="send-review" class="button button--ghost" type="button">
+                    Pedir segunda revisão
+                  </button>
+                </div>
+                <p id="final-class" class="classification-code">Defeito registrado: —</p>
+                <p id="action-feedback" class="action-feedback" aria-live="polite">
+                  Nenhuma ação registrada.
+                </p>
+                <details class="review-log">
+                  <summary>Revisões anteriores desta caixa</summary>
+                  <ul id="review-history"></ul>
+                </details>
+              </form>
 
-            <div class="action-buttons">
-              <button id="confirm-result" class="button button--primary" type="button">
-                Confirmar resultado
-              </button>
-              <button id="send-review" class="button button--secondary" type="button">
-                Enviar para revisão
-              </button>
-              <button id="correct-result" class="button button--secondary" type="button">Gravar correção</button>
-            </div>
-            <p id="action-feedback" class="action-feedback" aria-live="polite">
-              Nenhuma ação registrada.
-            </p>
-            <details><summary>Histórico de revisões</summary><ul id="review-history"></ul></details>
+              <details class="versions-details">
+                <summary>Versões usadas nesta análise</summary>
+                <dl class="versions" aria-label="Versões usadas na inspeção">
+                  <div><dt>Modelo</dt><dd id="version-model">—</dd></div>
+                  <div><dt>Taxonomia</dt><dd id="version-taxonomy">—</dd></div>
+                  <div><dt>Política de triagem</dt><dd id="version-policy">—</dd></div>
+                </dl>
+              </details>
+            </section>
           </div>
         </section>
+      </div>
+
+      <section class="sheet" aria-labelledby="history-title">
+        <div class="sheet__head">
+          <h2 id="history-title" tabindex="-1">Histórico</h2>
+          <p>Procure caixas já inspecionadas. Clique em uma para abri-la acima.</p>
+        </div>
+        <form id="history-filters" class="filters">
+          <label>De (UTC)<input type="datetime-local" step="0.001" name="captured_from" /></label>
+          <label>Até (UTC)<input type="datetime-local" step="0.001" name="captured_to" /></label>
+          <label>Resultado do I8
+            <select name="result">
+              <option value="">Todos</option>
+              <option value="CONFORMING">Conforme</option>
+              <option value="NON_CONFORMING">Não conforme</option>
+              <option value="ANOMALY">Anomalia</option>
+              <option value="UNCERTAIN">Incerto</option>
+            </select>
+          </label>
+          <label>Câmera<input name="source_id" maxlength="256" placeholder="Ex.: cam-linha1" /></label>
+          <label>Código do defeito<input name="defect_class" maxlength="128" pattern="[A-Z][A-Z0-9_]*" placeholder="Ex.: AMASSADO" /></label>
+          <div class="filters__actions">
+            <button class="button button--primary" type="submit">Buscar</button>
+            <button class="button button--quiet" type="reset">Limpar</button>
+          </div>
+        </form>
+        <p id="history-summary" class="sheet__summary" role="status" aria-live="polite">Carregando histórico…</p>
+        <div id="history-items" class="item-list item-list--history"></div>
+        <div class="pager">
+          <button id="history-previous" class="button button--quiet button--small" type="button" disabled>Anterior</button>
+          <button id="history-next" class="button button--quiet button--small" type="button" disabled>Próximas</button>
+        </div>
+      </section>
+
+      <section class="sheet" aria-labelledby="reports-title">
+        <div class="sheet__head">
+          <h2 id="reports-title" tabindex="-1">Relatórios</h2>
+          <p>Recorrência e causas usam o período e os filtros do histórico (até 31 dias).</p>
+        </div>
+        <div class="report-bar">
+          <label>Relatório
+            <select id="report-kind">
+              <option value="recurrence">Defeitos que se repetem</option>
+              <option value="causes">Causas declaradas</option>
+              <option value="inspection">Caixa em inspeção</option>
+            </select>
+          </label>
+          <button id="report-generate" class="button button--primary" type="button">Gerar relatório</button>
+          <button id="report-json" class="button button--quiet" type="button" disabled>Baixar JSON</button>
+          <button id="report-csv" class="button button--quiet" type="button" disabled>Baixar CSV</button>
+        </div>
+        <p id="report-summary" class="sheet__summary" role="status" aria-live="polite">Escolha o relatório e clique em Gerar relatório.</p>
+        <div id="report-results" class="report-results"></div>
+        <details class="cause-details">
+          <summary>Registrar a causa provável de um defeito</summary>
+          <p>Escreva o que você acha que causou o defeito e no que se baseou. Um novo registro substitui o anterior nos relatórios; o anterior fica guardado na auditoria.</p>
+          <button id="cause-use-current" class="button button--ghost" type="button">Usar a caixa em inspeção</button>
+          <form id="cause-form" class="filters filters--stack">
+            <label>Caixa<input id="cause-inspection-id" readonly required /></label>
+            <label>Seu nome ou matrícula<input name="operator" maxlength="64" required /></label>
+            <label>Causa provável<input name="cause" maxlength="200" required placeholder="Ex.: ajuste da prensa" /></label>
+            <label>No que você se baseou<textarea name="basis" maxlength="1000" required></textarea></label>
+            <button id="cause-submit" class="button button--primary" type="submit">Registrar causa</button>
+          </form>
+          <p id="cause-feedback" role="status" aria-live="polite">Use a caixa em inspeção antes de preencher.</p>
+        </details>
       </section>
 
       <section id="demo-panel" class="demo-panel" aria-labelledby="demo-title" hidden>
         <div class="demo-panel__intro">
-          <p class="panel-kicker">API FAKE · S3-03</p>
-          <h2 id="demo-title">Cenários de demonstração</h2>
+          <h2 id="demo-title">Modo demonstração</h2>
           <p>
-            Fixtures em <code>shared/mocks/a1-api/</code>, derivadas dos eventos 6c
-            válidos. Some quando a API real é configurada.
+            Dados de exemplo em <code>shared/mocks/a1-api/</code>; nada é gravado. Some quando
+            a API real é configurada.
           </p>
         </div>
         <div class="demo-groups">
-          <div class="demo-controls" role="group" aria-label="Resultado I8 simulado">
-            <span class="demo-controls__label">Resultado I8</span>
+          <div class="demo-controls" role="group" aria-label="Resultado simulado do I8">
+            <span class="demo-controls__label">Resultado do I8</span>
             <div id="demo-scenarios" class="demo-controls__buttons"></div>
           </div>
           <div class="demo-controls" role="group" aria-label="Falha simulada">

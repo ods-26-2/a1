@@ -2,17 +2,17 @@
 // classes visuais; não decide triagem.
 const TRIAGE_PRESENTATION = Object.freeze({
   APPROVED: Object.freeze({
-    label: "APROVADA",
+    label: "Aprovada",
     icon: "✓",
     className: "status-banner--approved",
   }),
   REJECTED: Object.freeze({
-    label: "REPROVADA",
+    label: "Reprovada",
     icon: "×",
     className: "status-banner--rejected",
   }),
   REVIEW: Object.freeze({
-    label: "REVISÃO NECESSÁRIA",
+    label: "Em revisão",
     icon: "?",
     className: "status-banner--review",
   }),
@@ -20,36 +20,40 @@ const TRIAGE_PRESENTATION = Object.freeze({
 
 const RESULT_PRESENTATION = Object.freeze({
   CONFORMING: Object.freeze({
-    label: "CONFORME",
+    label: "Conforme",
+    tone: "ok",
     className: "result-badge--conforming",
     heading: "Sem defeito",
-    description: "Peça dentro da referência do normal; nenhuma classe de defeito atribuída.",
+    description: "A caixa se parece com as caixas boas usadas como referência.",
   }),
   NON_CONFORMING: Object.freeze({
-    label: "NÃO CONFORME",
+    label: "Não conforme",
+    tone: "bad",
     className: "result-badge--non-conforming",
     heading: null,
     description: null,
   }),
   ANOMALY: Object.freeze({
-    label: "ANOMALIA",
+    label: "Anomalia",
+    tone: "doubt",
     className: "result-badge--anomaly",
-    heading: "Desvio sem classe conhecida",
+    heading: "Diferente do normal",
     description:
-      "O I8 detectou desvio em relação ao normal sem correspondência com as classes da taxonomia.",
+      "O I8 viu algo fora do normal que não corresponde a nenhum defeito cadastrado. Confira a caixa.",
   }),
   UNCERTAIN: Object.freeze({
-    label: "INCERTO",
+    label: "Incerto",
+    tone: "doubt",
     className: "result-badge--uncertain",
-    heading: "Classe não determinada",
-    description: "A inferência não teve certeza suficiente para decidir; nenhuma classe foi atribuída.",
+    heading: "Sem certeza",
+    description: "O I8 não teve certeza suficiente para decidir. Confira a caixa.",
   }),
 });
 
 const SEVERITY_LABELS = Object.freeze({
-  LOW: "BAIXA · LOW",
-  MEDIUM: "MÉDIA · MEDIUM",
-  HIGH: "ALTA · HIGH",
+  LOW: "Gravidade baixa",
+  MEDIUM: "Gravidade média",
+  HIGH: "Gravidade alta",
 });
 
 const STATUS_CLASSES = Object.values(TRIAGE_PRESENTATION).map(({ className }) => className);
@@ -90,5 +94,6 @@ export function renderResultBadge(result, element) {
 
   element.classList.remove(...RESULT_CLASSES);
   element.classList.add(presentation.className);
-  element.textContent = `${presentation.label} · ${result}`;
+  element.textContent = presentation.label;
+  element.title = result;
 }
