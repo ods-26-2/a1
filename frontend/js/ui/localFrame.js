@@ -7,7 +7,9 @@ import { LOCAL_VIDEOS } from "../config.js";
 // O meio do quadro evita cair no anterior por arredondamento do navegador; o módulo
 // cobre sessões que tocam o vídeo em laço (frame_index além do último quadro).
 export function localFrameFor(origin, videos = LOCAL_VIDEOS) {
-  const video = videos[origin?.source_id];
+  // O P4 em modo arquivo chama a câmera de file_<vídeo> (ou P4_FILE_SOURCE_ID): o nome varia com o arquivo.
+  const name = origin?.source_id ?? "";
+  const video = videos[name] ?? (/ver1|esteira/i.test(name) ? videos.VER1 : undefined);
   if (!video || !Number.isInteger(origin.frame_index) || origin.frame_index < 0) return null;
   const frame = origin.frame_index % video.frames;
   return { url: video.url, frame, time: (frame + 0.5) / video.fps, bbox: origin.bbox };
