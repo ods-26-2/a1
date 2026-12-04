@@ -7,6 +7,13 @@ export const HEALTH_INTERVAL_MS = 10000;
 // 1 s: o atraso da tela entra no tempo "peça no vídeo até a decisão na tela".
 export const INSPECTION_POLL_MS = 1000;
 
+// Câmeras com cópia do vídeo servida pelo A1: a imagem da caixa sai do quadro da
+// inspeção neste vídeo, em vez do clipe do S4. VER1.mp4 do I8 (dataset/real/VER1),
+// o mesmo que o P3 toca na Jetson como VER1-i8.mp4: 1280x720, 24 fps, 240 quadros.
+export const LOCAL_VIDEOS = Object.freeze({
+  "VER1-esteira": Object.freeze({ url: "media/esteira-ver1.mp4", fps: 24, frames: 240 }),
+});
+
 export function resolveApiConfig(location = window.location, root = document) {
   const params = new URLSearchParams(location.search);
   const metaBase = root.querySelector('meta[name="a1-api-base"]')?.content?.trim();

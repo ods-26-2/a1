@@ -1,4 +1,5 @@
 import { renderEvidence } from "./ui/evidence.js";
+import { renderLocalFrame } from "./ui/localFrame.js";
 import { clampRatio, formatDateTime, formatPercentage } from "./ui/format.js";
 import {
   getResultPresentation,
@@ -85,5 +86,7 @@ export function renderInspection(view, elements, evidenceElements) {
 
   renderAnalysis(view.analysis, elements);
   renderDecision(view, elements);
-  renderEvidence(view.evidence, view.inspection_id, evidenceElements);
+  if (!renderLocalFrame(origin, view.inspection_id, evidenceElements)) {
+    renderEvidence(view.evidence, view.inspection_id, evidenceElements);
+  }
 }

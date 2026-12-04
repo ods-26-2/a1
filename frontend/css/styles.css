@@ -310,6 +310,7 @@ h2[tabindex="-1"]:focus { outline: none; }
 .evidence-frame { position: relative; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .evidence-frame img,
 .evidence-frame video,
+.evidence-frame canvas,
 .evidence-placeholder {
   width: 100%;
   aspect-ratio: 3 / 2;
@@ -317,7 +318,8 @@ h2[tabindex="-1"]:focus { outline: none; }
   background: #cfd5d7;
 }
 .evidence-frame img,
-.evidence-frame video { height: auto; object-fit: contain; background: #10181c; }
+.evidence-frame video,
+.evidence-frame canvas { height: auto; object-fit: contain; background: #10181c; }
 .evidence-placeholder {
   display: grid;
   place-content: center;

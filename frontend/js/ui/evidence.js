@@ -23,6 +23,7 @@ export function cacheEvidenceElements(root = document) {
     frame: root.querySelector(".evidence-frame"),
     image: root.querySelector("#evidence-image"),
     video: root.querySelector("#evidence-video"),
+    canvas: root.querySelector("#evidence-canvas"),
     placeholder: root.querySelector("#evidence-placeholder"),
     placeholderIcon: root.querySelector("#evidence-placeholder-icon"),
     placeholderTitle: root.querySelector("#evidence-placeholder-title"),
