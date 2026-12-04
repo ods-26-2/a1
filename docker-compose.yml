@@ -74,6 +74,8 @@ services:
     profiles: ["https"]
     environment:
       A1_DOMAIN: ${A1_DOMAIN:-localhost}
+      # IP público com certificado próprio, para redes que bloqueiam o sslip.io
+      A1_IP: ${A1_IP:-}
     ports:
       - "80:80"
       - "443:443"
