@@ -13,6 +13,8 @@ it("acha o quadro da inspeção no vídeo local, no meio do quadro", () => {
 it("volta ao início quando a sessão toca o vídeo em laço", () => {
   assert.equal(localFrameFor({ source_id: "VER1-esteira", frame_index: 250, bbox: [] }, videos).frame, 10);
   assert.equal(localFrameFor({ source_id: "VER1", frame_index: 1535, bbox: [] }, LOCAL_VIDEOS).frame, 95);
+  assert.equal(localFrameFor({ source_id: "file_VER1-i8", frame_index: 3, bbox: [] }, LOCAL_VIDEOS).frame, 3);
+  assert.equal(localFrameFor({ source_id: "cam-epi", frame_index: 3, bbox: [] }, LOCAL_VIDEOS), null);
 });
 
 it("câmera sem vídeo local ou quadro inválido segue para o S4", () => {
