@@ -121,6 +121,11 @@ Variáveis do backend (repassadas pelo `docker-compose.yml`):
 | `S5_ENABLED` | `0` | Liga o transporte S5 (`ods.s5.metrics.query`/`reply`) e os endpoints `/api/v1/metrics/s5/queries` |
 | `S4_ENABLED` | `0` | Liga o adaptador S4 (evidência de mídia) |
 
+A câmera `VER1-esteira` não usa o S4 na tela: o frontend tira a imagem da caixa da cópia do vídeo em
+`frontend/media/esteira-ver1.mp4`, no quadro da inspeção (`frame_index`) e com a caixa marcada (`bbox`).
+O S4 compartilhado toca um único vídeo para todas as equipes, e o clipe dele não mostra a esteira. Outras
+câmeras continuam com a evidência do S4. As câmeras com vídeo local ficam em `LOCAL_VIDEOS` (`frontend/js/config.js`).
+
 Situação de cada integração e bloqueios externos: `docs/sprints/sprint-4-integracoes.md`.
 
 ## Sprint 3 — contratos 6c e taxonomia
