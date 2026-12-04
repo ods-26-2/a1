@@ -76,7 +76,10 @@ docker compose run --rm tests
 
 O A1 roda numa VM do Compute Engine com HTTPS. O serviço `caddy` (profile
 `https`) emite o certificado Let's Encrypt para `A1_DOMAIN` e repassa para o
-frontend. Sem domínio próprio, usa-se `<ip-com-hifens>.sslip.io`.
+frontend. Sem domínio próprio, usa-se `<ip-com-hifens>.sslip.io`. O IP público
+(`A1_IP`) também recebe certificado (perfil `shortlived`, de 6 dias), porque redes
+como a da UFSJ bloqueiam o `sslip.io` na categoria "Dynamic DNS": nelas, use
+`https://<ip>/frontend/`.
 
 `docker/gcp-startup.sh` é o startup-script da VM: a cada boot instala Docker,
 atualiza o código em `/opt/a1`, completa o `.env` (`POSTGRES_PASSWORD`,

@@ -31,10 +31,14 @@ set_env() {
 if ! grep -q '^POSTGRES_PASSWORD=' .env; then
   set_env POSTGRES_PASSWORD "$(openssl rand -hex 24)"
 fi
+ip=$(curl -fs -H Metadata-Flavor:Google \
+  http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/external-ip)
 if ! grep -q '^A1_DOMAIN=' .env; then
-  ip=$(curl -fs -H Metadata-Flavor:Google \
-    http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/external-ip)
   set_env A1_DOMAIN "${ip//./-}.sslip.io"
+fi
+# O IP também recebe certificado: a rede da UFSJ bloqueia o sslip.io (Dynamic DNS)
+if ! grep -q '^A1_IP=' .env; then
+  set_env A1_IP "$ip"
 fi
 set_env A1_PORT 127.0.0.1:5500
 set_env COMPOSE_PROFILES https

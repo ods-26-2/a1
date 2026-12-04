@@ -1,6 +1,14 @@
-# HTTPS automático (Let's Encrypt) para o domínio em A1_DOMAIN.
+# HTTPS automático (Let's Encrypt) para o domínio em A1_DOMAIN e para o IP
+# público em A1_IP (opcional). O IP existe porque redes como a da UFSJ bloqueiam
+# a categoria "Dynamic DNS" (sslip.io). A Let's Encrypt só emite certificado de
+# IP no perfil shortlived (6 dias); o Caddy renova sozinho.
 # HTTP na porta 80 é redirecionado para HTTPS.
-{$A1_DOMAIN} {
+{$A1_DOMAIN} {$A1_IP} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
 	encode gzip
 	reverse_proxy frontend:80
 }
