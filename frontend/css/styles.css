@@ -386,7 +386,6 @@ h2[tabindex="-1"]:focus { outline: none; }
 
 .analysis { display: grid; gap: 8px; padding: 20px 24px; border-bottom: 1px solid var(--steel-line); }
 .analysis__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.analysis__label { color: var(--ink-soft); font-size: 0.9rem; }
 .analysis__text { color: var(--ink-soft); }
 .defect-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .defect-heading h3 { font-size: 1.6rem; }
