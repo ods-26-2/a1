@@ -69,6 +69,7 @@ export function renderLocalFrame(origin, inspectionId, elements) {
   if (elements.video) {
     elements.video.hidden = true;
     elements.video.onerror = null;
+    elements.video.ontimeupdate = null;
     elements.video.removeAttribute("src");
   }
   elements.stateTag.textContent = "Vídeo da esteira";
@@ -102,5 +103,25 @@ export function renderLocalFrame(origin, inspectionId, elements) {
       elements.placeholderTitle.textContent = "Não foi possível abrir o vídeo da esteira";
       elements.frame.dataset.evidenceState = "LOAD_FAILED";
     });
+  return true;
+}
+
+// Replay da caixa passando: trecho do vídeo local em volta do quadro da inspeção, em laço.
+// Devolve false quando a câmera não tem vídeo local.
+export function playLocalClip(origin, inspectionId, elements, seconds = 2) {
+  const target = localFrameFor(origin);
+  if (!target || !elements.video) return false;
+  pending++; // descarta um desenho do quadro ainda em andamento
+  const start = Math.max(0, target.time - seconds), end = target.time + seconds;
+  const video = elements.video;
+  elements.canvas.hidden = elements.image.hidden = elements.placeholder.hidden = true;
+  video.onerror = null;
+  video.ontimeupdate = () => { if (video.currentTime >= end || video.currentTime < start - 0.1) video.currentTime = start; };
+  video.src = `${target.url}#t=${start.toFixed(2)}`;
+  video.hidden = false;
+  video.play?.()?.catch?.(() => {});
+  video.setAttribute("aria-label", `Replay da caixa da inspeção ${inspectionId}`);
+  elements.frame.dataset.evidenceState = "LOCAL";
+  elements.detail.textContent = `Caixa passando na câmera ${origin.source_id}, ${seconds} s antes e depois do quadro ${target.frame} (cópia do vídeo no A1).`;
   return true;
 }

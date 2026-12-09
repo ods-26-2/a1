@@ -306,6 +306,8 @@ h2[tabindex="-1"]:focus { outline: none; }
   color: var(--ink-soft);
   font: 0.85rem var(--font-display);
 }
+button.source-tag { background: none; cursor: pointer; }
+button.source-tag:hover { border-color: var(--ink-soft); color: var(--ink); }
 
 .evidence-frame { position: relative; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .evidence-frame img,

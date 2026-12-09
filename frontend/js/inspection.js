@@ -1,5 +1,5 @@
 import { renderEvidence } from "./ui/evidence.js";
-import { hideLocalFrame, renderLocalFrame } from "./ui/localFrame.js";
+import { hideLocalFrame, playLocalClip, renderLocalFrame } from "./ui/localFrame.js";
 import { clampRatio, formatDateTime, formatPercentage } from "./ui/format.js";
 import {
   getResultPresentation,
@@ -88,11 +88,21 @@ export function renderInspection(view, elements, evidenceElements) {
 
   renderAnalysis(view.analysis, elements);
   renderDecision(view, elements);
-  // O clipe do S4 vem primeiro, como pede a arquitetura 6e; o vídeo local da esteira é a reserva
-  // quando o S4 não tem a mídia ou ela não abre.
-  const local = () => renderLocalFrame(origin, view.inspection_id, evidenceElements);
-  if (view.evidence.state === "AVAILABLE" || !local()) {
-    hideLocalFrame(evidenceElements);
-    renderEvidence(view.evidence, view.inspection_id, evidenceElements, local);
-  }
+  // A tela abre no quadro em que o I8 analisou a caixa. O botão da etiqueta toca o replay da caixa
+  // passando: o clipe do S4, como pede a arquitetura 6e, ou o trecho do vídeo local como reserva.
+  const ev = evidenceElements;
+  const frame = () => renderLocalFrame(origin, view.inspection_id, ev);
+  const replay = () => playLocalClip(origin, view.inspection_id, ev);
+  const s4 = () => { hideLocalFrame(ev); renderEvidence(view.evidence, view.inspection_id, ev, replay); };
+  const showFrame = () => { ev.frame.dataset.mode = "FRAME"; if (!frame()) s4(); };
+  const showReplay = () => {
+    if (view.evidence.state === "AVAILABLE") s4(); else if (!replay()) return;
+    ev.frame.dataset.mode = "REPLAY";
+    ev.stateTag.textContent = "Ver quadro";
+  };
+  ev.stateTag.onclick = () => (ev.frame.dataset.mode === "REPLAY" ? showFrame() : showReplay());
+  const same = ev.frame.dataset.inspection === view.inspection_id;
+  ev.frame.dataset.inspection = view.inspection_id;
+  if (same && ev.frame.dataset.mode === "REPLAY") return; // a atualização de 1 s não interrompe o replay
+  showFrame();
 }

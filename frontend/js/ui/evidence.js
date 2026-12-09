@@ -71,6 +71,7 @@ export function renderEvidence(evidence, inspectionId, elements, onLoadFailed = 
     elements.image.removeAttribute("src");
     elements.video.hidden = false;
     elements.video.setAttribute("aria-label", `Clipe do S4 da inspeção ${inspectionId}`);
+    elements.video.ontimeupdate = null;
     elements.video.onerror = () => {
       elements.video.onerror = null;
       if (!onLoadFailed()) showPlaceholder("LOAD_FAILED", elements);

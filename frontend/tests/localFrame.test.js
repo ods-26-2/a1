@@ -21,3 +21,17 @@ it("câmera sem vídeo local ou quadro inválido segue para o S4", () => {
   assert.equal(localFrameFor({ source_id: "cam-linha1", frame_index: 3, bbox: [] }, videos), null);
   assert.equal(localFrameFor({ source_id: "VER1-esteira", frame_index: -1, bbox: [] }, videos), null);
 });
+
+it("replay toca o trecho em volta do quadro e volta ao início do trecho", async () => {
+  const { playLocalClip } = await import("../js/ui/localFrame.js");
+  const node = () => ({ hidden: false, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  const video = { ...node(), currentTime: 0, played: 0, play() { this.played++; return Promise.resolve(); } };
+  const el = { video, canvas: node(), image: node(), placeholder: node(), frame: { dataset: {} }, detail: {} };
+  assert.equal(playLocalClip({ source_id: "VER1-esteira", frame_index: 120, bbox: [] }, "INSP-1", el), true);
+  const time = 120.5 / 24;
+  assert.equal(video.src, `media/esteira-ver1.mp4#t=${(time - 2).toFixed(2)}`);
+  assert.equal(video.hidden, false); assert.equal(el.canvas.hidden, true); assert.equal(video.played, 1);
+  video.currentTime = time + 2.1; video.ontimeupdate();
+  assert.equal(video.currentTime, time - 2);
+  assert.equal(playLocalClip({ source_id: "cam-epi", frame_index: 1, bbox: [] }, "INSP-2", el), false);
+});
