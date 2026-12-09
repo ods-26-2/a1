@@ -66,9 +66,11 @@ function renderDecision(view, elements) {
   elements.status.origin.textContent = byOperator
     ? `Decisão de ${decision.decided_by}`
     : "Decisão automática da triagem";
+  // Decisão automática: sem texto técnico da política; o motivo aparece só quando há decisão do operador.
+  elements.status.reason.hidden = !byOperator;
   elements.status.reason.textContent = byOperator
     ? `${decision.reason} (A triagem automática tinha dado: ${getStatusPresentation(view.triage.status).label.toLowerCase()}.)`
-    : decision.reason;
+    : "";
 }
 
 export function renderInspection(view, elements, evidenceElements) {
