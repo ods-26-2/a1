@@ -8,7 +8,9 @@ import json
 import pytest
 
 from backend.fake_producer import default_events
+from backend.db import to_iso
 from backend.s4 import S4Adapter
+from backend.s4_contracts import timestamp
 from backend.s4_fake import FakeS4
 from backend.s4_kafka import S4KafkaWorker
 
@@ -271,8 +273,9 @@ def test_unpersistable_identity_is_safely_rejected_before_offset_commit(lab,iden
 def replay_window(clip):
     """Clipe como o S4 real em replay devolve: janela e sessão do buffer, não da inspeção."""
     clip['session_id']=str(uuid4())
-    clip['captured_at']=clip['payload']['start_at']='2026-11-27T14:18:32.443Z'
-    clip['payload']['end_at']='2026-11-27T14:18:33.443Z'
+    origin=timestamp(clip['payload']['start_at'])
+    clip['captured_at']=clip['payload']['start_at']=to_iso(origin-timedelta(milliseconds=500))
+    clip['payload']['end_at']=to_iso(origin)
     clip['payload']['media_uri']='s4://clips/'+clip['payload']['clip_id']+'.mp4'
     return clip
 
@@ -291,6 +294,19 @@ def test_relaxed_window_accepts_correlated_replay_and_proxies_media(lab):
     view=evidence(lab)
     assert view['state']=='AVAILABLE' and view['url']=='/api/v1/evidence/'+clip['payload']['clip_id']+'/media'
     assert 'replay' in view['detail']
+
+
+def test_relaxed_window_refuses_clip_from_another_instant(lab):
+    # P6 parado: o S4 devolve o último trecho que gravou, minutos antes da inspeção.
+    a,f,c,inspection,now,client,sql=lab
+    relaxed=S4Adapter(a.repository,lambda:now[0],timeout=30,retry_interval=1,strict_window=False,media_proxy=True)
+    clip=replay_window(deliver(lab)[1])
+    origin=timestamp(clip['payload']['end_at'])
+    clip['captured_at']=clip['payload']['start_at']=to_iso(origin-timedelta(seconds=240))
+    clip['payload']['end_at']=to_iso(origin-timedelta(seconds=239.5))
+    assert relaxed.receive(clip)=='ACCEPTED'
+    view=evidence(lab)
+    assert view['state']=='UNAVAILABLE' and view['url'] is None and 'outro instante' in view['detail']
 
 
 def test_relaxed_window_still_needs_correlation_id(lab):
