@@ -60,6 +60,19 @@ class InspectionFilters(BaseModel):
         return (" WHERE " + " AND ".join(clauses) if clauses else ""), tuple(values)
 
 
+# Ordens do histórico: só fragmentos SQL fixos, escolhidos pela chave validada.
+SORTS = {
+    "recent": "i.captured_at DESC, i.inspection_id DESC",
+    "oldest": "i.captured_at ASC, i.inspection_id ASC",
+    "confidence_desc": "i.confidence DESC, i.captured_at DESC, i.inspection_id DESC",
+    "confidence_asc": "i.confidence ASC, i.captured_at DESC, i.inspection_id DESC",
+}
+
+
 class InspectionSearch(InspectionFilters):
     limit: int = Field(default=50, ge=1, le=100)
     offset: int = Field(default=0, ge=0)
+    sort: Literal["recent", "oldest", "confidence_desc", "confidence_asc"] = "recent"
+
+    def order_by(self) -> str:
+        return " ORDER BY " + SORTS[self.sort]

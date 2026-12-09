@@ -2,9 +2,20 @@ import { inspectionSearchOptions } from "./inspectionSearch.js";
 import { validateInspectionView } from "./inspectionView.js";
 import { A1ApiError, API_ERROR_KINDS } from "./apiError.js";
 
+const MAX_PERIOD_MS = 31 * 86400000;
+
+// Período em branco no histórico: o relatório usa os últimos 31 dias (ou 31 dias a partir do início dado).
+export function reportPeriod(filters, now = Date.now()) {
+  const iso = (ms) => new Date(ms).toISOString();
+  const period = { ...filters };
+  if (!period.captured_to) period.captured_to = iso(period.captured_from ? Math.min(Date.parse(period.captured_from) + MAX_PERIOD_MS, now + 1000) : now + 1000);
+  if (!period.captured_from) period.captured_from = iso(Date.parse(period.captured_to) - MAX_PERIOD_MS);
+  return period;
+}
+
 export function reportOptions(options = {}) {
-  const { limit, offset, ...filters } = inspectionSearchOptions(options);
-  if (!filters.captured_from || !filters.captured_to || Date.parse(filters.captured_to) - Date.parse(filters.captured_from) > 31 * 86400000) throw new Error("Relatório exige início e fim UTC com período máximo de 31 dias.");
+  const { limit, offset, sort, ...filters } = inspectionSearchOptions(options);
+  if (!filters.captured_from || !filters.captured_to || Date.parse(filters.captured_to) - Date.parse(filters.captured_from) > MAX_PERIOD_MS) throw new Error("Relatório exige início e fim UTC com período máximo de 31 dias.");
   return filters;
 }
 

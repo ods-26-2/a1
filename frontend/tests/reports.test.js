@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { it } from "node:test";
 import { createInspectionDataSource } from "../js/data/inspectionDataSource.js";
-import { aggregateFakeReport, reportExport, reportOptions, validateReport } from "../js/data/reports.js";
+import { aggregateFakeReport, reportExport, reportOptions, reportPeriod, validateReport } from "../js/data/reports.js";
 
 const period = { captured_from: "2026-10-01T00:00:00Z", captured_to: "2026-11-01T00:00:00Z" };
 async function fileFetch(url) { return { ok: true, status: 200, json: async () => JSON.parse(await readFile(fileURLToPath(url), "utf8")) }; }
@@ -78,4 +78,18 @@ it("adaptador HTTP envia relatórios e registro de causa pelos endpoints A1", as
   await source.recordCause("one", { operator: "op", cause: "Hipótese", basis: "Observação" });
   assert.equal(calls[1][0].pathname, "/api/v1/inspections/one/causes");
   assert.equal(calls[1][1].method, "POST");
+});
+
+it("relatório sem período no histórico usa os últimos 31 dias", () => {
+  const now = Date.parse("2026-12-09T12:00:00Z"), day = 86400000;
+  const blank = reportPeriod({ limit: 20, offset: 0, sort: "recent" }, now);
+  assert.equal(Date.parse(blank.captured_to) - Date.parse(blank.captured_from), 31 * day);
+  assert.ok(Date.parse(blank.captured_to) > now);
+  assert.deepEqual(Object.keys(reportOptions(blank)).sort(), ["captured_from", "captured_to"]);
+  const from = reportPeriod({ captured_from: "2026-12-01T00:00:00Z" }, now);
+  assert.equal(from.captured_from, "2026-12-01T00:00:00Z");
+  assert.ok(Date.parse(from.captured_to) > now && Date.parse(from.captured_to) - now < 2000);
+  const to = reportPeriod({ captured_to: "2026-11-01T00:00:00Z" }, now);
+  assert.equal(Date.parse(to.captured_to) - Date.parse(to.captured_from), 31 * day);
+  assert.deepEqual(reportPeriod(period, now), period);
 });

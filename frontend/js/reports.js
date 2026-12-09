@@ -1,5 +1,5 @@
 import { readHistoryFilters } from "./history.js";
-import { reportExport } from "./data/reports.js";
+import { reportExport, reportPeriod } from "./data/reports.js";
 import { formatDateTime, formatPercentage } from "./ui/format.js";
 
 export function setupReports(dataSource, selectedInspection, root = document) {
@@ -18,11 +18,11 @@ export function setupReports(dataSource, selectedInspection, root = document) {
       const selectedKind = kind.value;
       const id = selectedInspection();
       if (selectedKind === "inspection" && !id) throw new Error("Selecione uma inspeção antes de gerar seu relatório.");
-      const filters = selectedKind === "inspection" ? {} : readHistoryFilters(root.querySelector("#history-filters"));
+      const filters = selectedKind === "inspection" ? {} : reportPeriod(readHistoryFilters(root.querySelector("#history-filters")));
       const value = await dataSource.loadReport(selectedKind, filters, id);
       if (current !== token) return;
       report = value;
-      status.textContent = `${selectedKind === "inspection" ? value.inspection.inspection_id : `${value.total_inspections} inspeção(ões) no período`} · ${formatDateTime(value.generated_at)}${dataSource.mode === "FAKE" ? " · demonstração sem persistência" : ""}.`;
+      status.textContent = `${selectedKind === "inspection" ? value.inspection.inspection_id : `${value.total_inspections} inspeção(ões) de ${formatDateTime(filters.captured_from)} a ${formatDateTime(filters.captured_to)}`} · ${formatDateTime(value.generated_at)}${dataSource.mode === "FAKE" ? " · demonstração sem persistência" : ""}.`;
       if (selectedKind === "inspection") {
         const view = value.inspection;
         line(`Origem: ${view.origin.source_id} · captura: ${formatDateTime(view.times.captured_at)} · análise I8: ${view.analysis.result} · defeito original: ${view.analysis.defect?.defect_class ?? "sem classe"}`);
