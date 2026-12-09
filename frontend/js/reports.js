@@ -22,7 +22,7 @@ export function setupReports(dataSource, selectedInspection, root = document) {
       const value = await dataSource.loadReport(selectedKind, filters, id);
       if (current !== token) return;
       report = value;
-      status.textContent = `${selectedKind === "inspection" ? value.inspection.inspection_id : `${value.total_inspections} inspeção(ões) de ${formatDateTime(filters.captured_from)} a ${formatDateTime(filters.captured_to)}`} · ${formatDateTime(value.generated_at)}${dataSource.mode === "FAKE" ? " · demonstração sem persistência" : ""}.`;
+      status.textContent = `${selectedKind === "inspection" ? value.inspection.inspection_id : `${value.total_inspections} inspeção(ões) no período de ${formatDateTime(filters.captured_from)} a ${formatDateTime(filters.captured_to)}`} · ${formatDateTime(value.generated_at)}${dataSource.mode === "FAKE" ? " · demonstração sem persistência" : ""}.`;
       if (selectedKind === "inspection") {
         const view = value.inspection;
         line(`Origem: ${view.origin.source_id} · captura: ${formatDateTime(view.times.captured_at)} · análise I8: ${view.analysis.result} · defeito original: ${view.analysis.defect?.defect_class ?? "sem classe"}`);
