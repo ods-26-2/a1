@@ -1,6 +1,6 @@
 // Imagem da caixa tirada da cópia do vídeo da câmera que o A1 serve (frontend/media/),
-// no quadro da inspeção e com a caixa marcada. Não depende do S4: o S4 compartilhado
-// toca um único vídeo para todas as equipes, e o clipe dele não mostra a esteira.
+// no quadro da inspeção e com a caixa marcada. É a reserva do clipe do S4: entra quando
+// a inspeção não tem mídia do S4 ou ela não abre.
 import { LOCAL_VIDEOS } from "../config.js";
 
 // Instante do quadro no vídeo local, ou null se a câmera não tem vídeo local.
@@ -49,6 +49,12 @@ function seek(video, time) {
   });
 }
 
+// Esconde o quadro local e descarta um desenho ainda em andamento (a tela passou para o S4).
+export function hideLocalFrame(elements) {
+  pending++;
+  if (elements.canvas) elements.canvas.hidden = true;
+}
+
 // Desenha o quadro com a caixa no canvas. Devolve false quando a câmera não tem vídeo local.
 export function renderLocalFrame(origin, inspectionId, elements) {
   const target = localFrameFor(origin);
@@ -57,11 +63,17 @@ export function renderLocalFrame(origin, inspectionId, elements) {
     return false;
   }
   const token = ++pending;
+  // Para o clipe anterior e solta os avisos de erro dele: um erro atrasado não pode redesenhar outra caixa.
   elements.image.hidden = true;
-  if (elements.video) elements.video.hidden = true;
+  elements.image.onerror = null;
+  if (elements.video) {
+    elements.video.hidden = true;
+    elements.video.onerror = null;
+    elements.video.removeAttribute("src");
+  }
   elements.stateTag.textContent = "Vídeo da esteira";
   elements.frame.dataset.evidenceState = "LOCAL";
-  elements.detail.textContent = `Quadro ${target.frame} do vídeo da câmera ${origin.source_id}, com a caixa marcada (cópia do vídeo no A1, sem o S4).`;
+  elements.detail.textContent = `Quadro ${target.frame} do vídeo da câmera ${origin.source_id}, com a caixa marcada (cópia do vídeo no A1, reserva do clipe do S4).`;
   elements.clip.textContent = "—";
   elements.expires.textContent = "—";
 
