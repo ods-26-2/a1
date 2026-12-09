@@ -1,5 +1,5 @@
 import { renderEvidence } from "./ui/evidence.js";
-import { renderLocalFrame } from "./ui/localFrame.js";
+import { hideLocalFrame, renderLocalFrame } from "./ui/localFrame.js";
 import { clampRatio, formatDateTime, formatPercentage } from "./ui/format.js";
 import {
   getResultPresentation,
@@ -86,7 +86,11 @@ export function renderInspection(view, elements, evidenceElements) {
 
   renderAnalysis(view.analysis, elements);
   renderDecision(view, elements);
-  if (!renderLocalFrame(origin, view.inspection_id, evidenceElements)) {
-    renderEvidence(view.evidence, view.inspection_id, evidenceElements);
+  // O clipe do S4 vem primeiro, como pede a arquitetura 6e; o vídeo local da esteira é a reserva
+  // quando o S4 não tem a mídia ou ela não abre.
+  const local = () => renderLocalFrame(origin, view.inspection_id, evidenceElements);
+  if (view.evidence.state === "AVAILABLE" || !local()) {
+    hideLocalFrame(evidenceElements);
+    renderEvidence(view.evidence, view.inspection_id, evidenceElements, local);
   }
 }

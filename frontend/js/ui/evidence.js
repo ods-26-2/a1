@@ -50,7 +50,8 @@ function showPlaceholder(state, elements) {
   elements.frame.dataset.evidenceState = state;
 }
 
-export function renderEvidence(evidence, inspectionId, elements) {
+// onLoadFailed: reserva quando a mídia do S4 não abre; devolve true se mostrou outra imagem.
+export function renderEvidence(evidence, inspectionId, elements, onLoadFailed = () => false) {
   elements.detail.textContent = evidence.detail;
   elements.clip.textContent = evidence.clip_id ?? "—";
   elements.expires.textContent = formatDateTime(evidence.expires_at);
@@ -72,7 +73,7 @@ export function renderEvidence(evidence, inspectionId, elements) {
     elements.video.setAttribute("aria-label", `Clipe do S4 da inspeção ${inspectionId}`);
     elements.video.onerror = () => {
       elements.video.onerror = null;
-      showPlaceholder("LOAD_FAILED", elements);
+      if (!onLoadFailed()) showPlaceholder("LOAD_FAILED", elements);
     };
     if (elements.video.getAttribute("src") !== evidence.url) elements.video.src = evidence.url;
     return;
