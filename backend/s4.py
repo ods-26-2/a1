@@ -16,6 +16,9 @@ from .ingestion import diagnostic_event_for_jsonb
 from .repository import AuditEntry
 from .s4_contracts import validate, timestamp, browser_url, S4ContractError
 
+# Folga entre a janela do clipe e o instante da inspeção: o S4 em replay fica ~0,5 s atrás.
+# Bem acima disso, o clipe é de outro instante (ex.: P6 parado) e mostraria outra peça.
+WINDOW_SLACK = timedelta(seconds=5)
 TERMINAL = {'COMPLETED','REJECTED','FAILED','EXPIRED'}
 QUERY = '''SELECT c.*, i.message_id AS origin_id, i.source_id AS origin_source,
     i.session_id AS origin_session, i.captured_at AS origin_at,
@@ -164,6 +167,10 @@ class S4Adapter:
             if not window_matches:
                 detail+=(f" Janela do S4 ({payload['start_at']}) difere do instante da inspeção"
                          f" ({to_iso(row['origin_at'])}): S4 em replay; aceito pelo correlation_id.")
+                if not timestamp(payload['start_at'])-WINDOW_SLACK<=row['origin_at']<=timestamp(payload['end_at'])+WINDOW_SLACK:
+                    state,url=('UNAVAILABLE',None)
+                    detail=(f"Clipe do S4 é de outro instante ({payload['start_at']} a {payload['end_at']}),"
+                            f" não da inspeção ({to_iso(row['origin_at'])}): não mostra esta peça.")
             if expires<=self.clock(): state,detail,url='EXPIRED','Evidência já expirada ao chegar.',None
             conn.execute('UPDATE commands SET response_clip_id=%s WHERE command_id=%s',(payload['clip_id'],row['command_id']))
             self._state(conn,row,'COMPLETED',state,detail,message=message,clip_id=payload['clip_id'],url=url,expires=expires)
