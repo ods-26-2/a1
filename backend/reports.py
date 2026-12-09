@@ -137,6 +137,38 @@ def csv_cell(value):
     return text
 
 
+# CSV em tabela: uma linha por item (agregados) ou por evento da auditoria (individual).
+# O mesmo layout está em frontend/js/data/reports.js (CSV_COLUMNS).
+CSV_COLUMNS = {
+    "recurrence": ["captured_from", "captured_to", "total_inspections", "source_id", "taxonomy_version",
+                   "defect_class", "count", "rate", "recurring"],
+    "causes": ["captured_from", "captured_to", "total_inspections", "cause", "status", "count"],
+    "inspection": ["inspection_id", "source_id", "captured_at", "result", "defect_class", "confidence",
+                   "triage_status", "final_status", "evidence_state", "occurred_at", "event_type", "actor", "details"],
+}
+
+
+def csv_value(value):
+    if isinstance(value, bool): return "true" if value else "false"
+    if isinstance(value, (dict, list)): return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return value
+
+
+def csv_rows(report):
+    if report["kind"] == "inspection":
+        view = report["inspection"]
+        base = {"inspection_id": view["inspection_id"], "source_id": view["origin"]["source_id"],
+                "captured_at": view["times"]["captured_at"], "result": view["analysis"]["result"],
+                "defect_class": (view["analysis"].get("defect") or {}).get("defect_class"),
+                "confidence": view["analysis"]["confidence"], "triage_status": view["triage"]["status"],
+                "final_status": (view.get("final_decision") or {}).get("status"), "evidence_state": view["evidence"]["state"]}
+        return [{**base, **{key: event.get(key) for key in ("occurred_at", "event_type", "actor", "details")}}
+                for event in report["history"]["events"]]
+    base = {"captured_from": report["filters"]["captured_from"], "captured_to": report["filters"]["captured_to"],
+            "total_inspections": report["total_inspections"]}
+    return [{**base, **item} for item in report["items"]]
+
+
 def render_report(report, file_format):
     # Stable key ordering, columns, rows and explicit metadata for reproducibility.
     if file_format == "json":
@@ -145,13 +177,10 @@ def render_report(report, file_format):
     else:
         buffer = io.StringIO(newline="")
         writer = csv.writer(buffer, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
-        writer.writerow(["section", "record_json"])
-        for name in sorted(report):
-            value = report[name]
-            values = value if isinstance(value, list) else [value]
-            for entry in values:
-                # JSON cells retain nested inspection/evidence/audit without loss.
-                writer.writerow([csv_cell(name), csv_cell(json.dumps(entry, ensure_ascii=False, sort_keys=True))])
+        columns = CSV_COLUMNS[report["kind"]]
+        writer.writerow(columns)
+        for row in csv_rows(report):
+            writer.writerow([csv_cell(csv_value(row.get(column))) for column in columns])
         body = ("\ufeff" + buffer.getvalue()).encode("utf-8")
         media_type = "text/csv; charset=utf-8"
     if len(body) > MAX_BYTES: raise ReportLimitExceeded("exportação excede 10 MiB; reduza o período/filtros")

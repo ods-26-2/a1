@@ -60,7 +60,12 @@ it("exportação local retém JSON completo, UTF-8 e células CSV sem fórmula e
   assert.deepEqual([...bytes.slice(0, 3)], [239,187,191]);
   assert.match(csv.type, /text\/csv/);
   assert.equal(await csv.text(), await reportExport(report, "csv").text());
-  assert.ok((await csv.text()).includes('"section","record_json"'));
+  const lines = (await csv.text()).split("\r\n");
+  assert.equal(lines[0], '"captured_from","captured_to","total_inspections","cause","status","count"');
+  assert.ok(lines[1].startsWith('"2026-10-01T00:00:00Z","2026-11-01T00:00:00Z","1","\'=HYPERLINK(""x"")'));
+  assert.ok(lines[1].endsWith('"OPERATOR_REPORTED","1"'));
+  const recurrence = { ...report, kind: "recurrence", items: [{ source_id: "A", taxonomy_version: "t", defect_class: "FURADO", count: 2, rate: 0.5, recurring: true }] };
+  assert.equal((await reportExport(recurrence, "csv").text()).split("\r\n")[1], '"2026-10-01T00:00:00Z","2026-11-01T00:00:00Z","1","A","t","FURADO","2","0.5","true"');
   assert.throws(() => reportExport({ ...report, data: "a".repeat(10*1024*1024) }, "json"), /10 MiB/);
 });
 
