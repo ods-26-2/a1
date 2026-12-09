@@ -76,8 +76,11 @@ def test_json_and_csv_export_are_lossless_utf8_and_deterministic():
     assert response.headers["content-disposition"] == 'attachment; filename="a1-causes.csv"'
     assert response.body.startswith(b"\xef\xbb\xbf")
     records = list(csv.reader(io.StringIO(response.body.decode("utf-8-sig"))))
-    items = [json.loads(row[1]) for row in records[1:] if row[0] == "items"]
-    assert items == report["items"]
+    assert records[0] == ["captured_from", "captured_to", "total_inspections", "cause", "status", "count"]
+    by_cause = {row[3]: row for row in records[1:]}
+    assert len(records) == 1 + len(report["items"])
+    hostile = by_cause["'" + '=HYPERLINK("x")\nvírgula, aspas"']
+    assert hostile[0] == report["filters"]["captured_from"] and hostile[2] == str(report["total_inspections"]) and hostile[5] == "1"
     assert response.body == render_report(report, "csv").body
     assert json.loads(render_report(report, "json").body) == report
 
@@ -161,6 +164,10 @@ def test_postgres_recurrence_cause_history_and_export(client, ingest, sql):
     assert [event["event_type"] for event in inspection["history"]["events"]].count("CAUSE_RECORDED") == 2
     csv_response = client.get(f"/api/v1/inspections/{ids[0]}/report", params={"file_format": "csv"})
     assert csv_response.status_code == 200 and csv_response.content.startswith(b"\xef\xbb\xbf")
+    timeline = list(csv.reader(io.StringIO(csv_response.content.decode("utf-8-sig"))))
+    assert timeline[0][:3] == ["inspection_id", "source_id", "captured_at"] and timeline[0][-4:] == ["occurred_at", "event_type", "actor", "details"]
+    assert [row[10] for row in timeline[1:]] == [event["event_type"] for event in inspection["history"]["events"]]
+    assert all(row[0] == ids[0] and row[7] == "REJECTED" for row in timeline[1:])
     assert client.get(f"/api/v1/inspections/{ids[0]}/history").status_code == 200
 
 
@@ -176,3 +183,15 @@ def test_postgres_causes_are_immutable_and_audit_failure_rolls_back(client, inge
     monkeypatch.setattr(client.app.state.services.repository, "_audit", fail)
     with pytest.raises(RuntimeError): client.post(f"/api/v1/inspections/{ids[1]}/causes", json=data)
     assert sql("SELECT count(*) FROM inspection_causes")[0][0] == original_count
+
+
+def test_recurrence_csv_is_one_row_per_defect():
+    report = aggregate_report("recurrence", base_rows(), ReportQuery(**PERIOD), NOW)
+    records = list(csv.reader(io.StringIO(render_report(report, "csv").body.decode("utf-8-sig"))))
+    assert records[0] == ["captured_from", "captured_to", "total_inspections", "source_id", "taxonomy_version",
+                          "defect_class", "count", "rate", "recurring"]
+    rows = [dict(zip(records[0], row)) for row in records[1:]]
+    assert len(rows) == len(report["items"])
+    for row, item in zip(rows, report["items"]):
+        assert row["defect_class"] == item["defect_class"] and row["count"] == str(item["count"])
+        assert row["rate"] == str(item["rate"]) and row["recurring"] == ("true" if item["recurring"] else "false")

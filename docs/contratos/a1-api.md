@@ -143,7 +143,12 @@ revisões/hipóteses/expiração novas. Leituras não escrevem eventos de audito
 Todas as rotas GET de relatório aceitam `file_format=json|csv`, padrão JSON.
 Exportação tem máximo 10 MiB, nome fixo em Content-Disposition, UTF-8, no-store
 e nosniff. CSV usa BOM/CRLF/aspas em todas as células, neutraliza fórmulas e
-preserva dados aninhados em colunas `section,record_json`. A interface baixa
+sai em tabela: recorrência tem uma linha por defeito (`captured_from`,
+`captured_to`, `total_inspections`, `source_id`, `taxonomy_version`,
+`defect_class`, `count`, `rate`, `recurring`); causas, uma linha por causa
+(`captured_from`, `captured_to`, `total_inspections`, `cause`, `status`, `count`);
+o relatório individual, uma linha por evento da auditoria, com o resumo da
+inspeção repetido e `details` em JSON. O JSON continua completo. A interface baixa
 Blob do objeto já carregado; a API também pode exportar diretamente. Campos
 desconhecidos e limites inválidos retornam 422, recurso ausente 404, timeout SQL
 de 5 segundos por comando ou banco indisponível 503. Excesso de registros ou

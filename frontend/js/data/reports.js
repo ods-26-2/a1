@@ -64,6 +64,25 @@ export function aggregateFakeReport(kind, views, causes, filters, generatedAt) {
   return { report_version: "1.0", kind, generated_at: generatedAt, filters: { captured_from: filters.captured_from, captured_to: filters.captured_to, result: filters.result ?? null, source_id: filters.source_id ?? null, defect_class: filters.defect_class ?? null }, total_inspections: views.length, items };
 }
 
+// Mesmo layout de backend/reports.py (CSV_COLUMNS): uma linha por item ou por evento da auditoria.
+export const CSV_COLUMNS = {
+  recurrence: ["captured_from", "captured_to", "total_inspections", "source_id", "taxonomy_version", "defect_class", "count", "rate", "recurring"],
+  causes: ["captured_from", "captured_to", "total_inspections", "cause", "status", "count"],
+  inspection: ["inspection_id", "source_id", "captured_at", "result", "defect_class", "confidence", "triage_status", "final_status", "evidence_state", "occurred_at", "event_type", "actor", "details"],
+};
+
+function csvRows(report) {
+  if (report.kind === "inspection") {
+    const view = report.inspection;
+    const base = { inspection_id: view.inspection_id, source_id: view.origin.source_id, captured_at: view.times.captured_at,
+      result: view.analysis.result, defect_class: view.analysis.defect?.defect_class, confidence: view.analysis.confidence,
+      triage_status: view.triage.status, final_status: view.final_decision?.status, evidence_state: view.evidence.state };
+    return report.history.events.map(({ occurred_at, event_type, actor, details }) => ({ ...base, occurred_at, event_type, actor, details }));
+  }
+  const base = { captured_from: report.filters.captured_from, captured_to: report.filters.captured_to, total_inspections: report.total_inspections };
+  return report.items.map((item) => ({ ...base, ...item }));
+}
+
 export function reportExport(report, format) {
   const stable = (value) => JSON.stringify(value, (_, item) => item && !Array.isArray(item) && typeof item === "object" ? Object.fromEntries(Object.keys(item).sort().map((key) => [key, item[key]])) : item);
   if (!["json", "csv"].includes(format)) throw new Error("Formato inválido.");
@@ -71,12 +90,12 @@ export function reportExport(report, format) {
   if (format === "json") text = stable(report);
   else {
     const cell = (value) => {
-      let text = String(value);
+      let text = value === null || value === undefined ? "" : typeof value === "object" ? stable(value) : String(value);
       if (/^[\s\uFEFF]*[=+\-@]/u.test(text)) text = "'" + text;
       return `"${text.replaceAll('"', '""')}"`;
     };
-    const rows = [["section", "record_json"]];
-    for (const key of Object.keys(report).sort()) for (const value of Array.isArray(report[key]) ? report[key] : [report[key]]) rows.push([key, stable(value)]);
+    const columns = CSV_COLUMNS[report.kind];
+    const rows = [columns, ...csvRows(report).map((row) => columns.map((column) => row[column]))];
     text = "\ufeff" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
   }
   const blob = new Blob([text], { type: format === "json" ? "application/json;charset=utf-8" : "text/csv;charset=utf-8" });
