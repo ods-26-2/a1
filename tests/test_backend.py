@@ -15,7 +15,7 @@ from conftest import OfflineSubscriber, api_validator, invalid_events, valid_eve
 
 
 EXPECTED_STATUS = {
-    "CONFORMING": "APPROVED",  # triage-a1-1.2.0: confiança 0,97 >= 0,726
+    "CONFORMING": "APPROVED",  # triage-a1-1.3.0: confiança 0,97 >= 0,6
     "NON_CONFORMING": "REVIEW",
     "ANOMALY": "REVIEW",
     "UNCERTAIN": "REVIEW",
