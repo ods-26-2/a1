@@ -82,3 +82,18 @@ it("controle da tela renderiza seleção, paginação, vazio e erro sem resultad
   assert.match(root.elements["history-summary"].textContent, /API offline/);
   assert.equal(root.elements["history-items"].children.length, 0);
 });
+
+it("histórico ordena por data e por confiança, e a validação confere a ordem pedida", async () => {
+  const api = createFakeA1Api({ fetchImpl: fileFetch, delayMs: 0 });
+  const at = (page) => page.items.map((view) => Date.parse(view.times.captured_at));
+  const conf = (page) => page.items.map((view) => view.analysis.confidence);
+  const recent = await api.searchInspections({ limit: 100 });
+  const oldest = await api.searchInspections({ limit: 100, sort: "oldest" });
+  assert.deepEqual(at(oldest), [...at(recent)].reverse());
+  assert.deepEqual(conf(await api.searchInspections({ limit: 100, sort: "confidence_desc" })), [...conf(recent)].sort((a, b) => b - a));
+  assert.deepEqual(conf(await api.searchInspections({ limit: 100, sort: "confidence_asc" })), [...conf(recent)].sort((a, b) => a - b));
+  const requested = inspectionSearchOptions({ limit: 100, sort: "oldest" });
+  assert.equal(validateInspectionList(structuredClone(oldest), requested).total, oldest.total);
+  assert.throws(() => validateInspectionList(structuredClone(recent), requested));
+  assert.throws(() => inspectionSearchOptions({ sort: "price" }));
+});

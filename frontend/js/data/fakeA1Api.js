@@ -2,7 +2,7 @@
 // httpA1Api.js. Os dados vêm de shared/mocks/a1-api/inspections/, derivados dos
 // eventos 6c válidos. Nada é persistido e a mídia representa um S4 simulado.
 import { A1ApiError, API_ERROR_KINDS } from "./apiError.js";
-import { inspectionSearchOptions } from "./inspectionSearch.js";
+import { HISTORY_SORTS, inspectionSearchOptions } from "./inspectionSearch.js";
 import { aggregateFakeReport } from "./reports.js";
 
 const REPO_ROOT = new URL("../../../", import.meta.url);
@@ -162,8 +162,7 @@ export function createFakeA1Api({
           (!filters.source_id || view.origin.source_id === filters.source_id) &&
           (!filters.defect_class || view.analysis.defect?.defect_class === filters.defect_class);
       });
-      matches.sort((a, b) => Date.parse(b.times.captured_at) - Date.parse(a.times.captured_at) ||
-        (a.inspection_id < b.inspection_id ? 1 : a.inspection_id > b.inspection_id ? -1 : 0));
+      matches.sort(HISTORY_SORTS[filters.sort ?? "recent"]);
       return { items: matches.slice(filters.offset, filters.offset + filters.limit).map((view) => {
         view.final_decision = reviews.get(view.inspection_id) ?? null;
         return applyFault(view);

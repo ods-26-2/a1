@@ -287,6 +287,14 @@
           </label>
           <label>Câmera<input name="source_id" maxlength="256" placeholder="Ex.: cam-linha1" /></label>
           <label>Código do defeito<input name="defect_class" maxlength="128" pattern="[A-Z][A-Z0-9_]*" placeholder="Ex.: AMASSADO" /></label>
+          <label>Ordenar por
+            <select name="sort">
+              <option value="recent">Mais recentes</option>
+              <option value="oldest">Mais antigas</option>
+              <option value="confidence_desc">Maior confiança do I8</option>
+              <option value="confidence_asc">Menor confiança do I8</option>
+            </select>
+          </label>
           <div class="filters__actions">
             <button class="button button--primary" type="submit">Buscar</button>
             <button class="button button--quiet" type="reset">Limpar</button>

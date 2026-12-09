@@ -303,8 +303,7 @@ class InspectionRepository:
             # Count and page see the same snapshot, including concurrent reviews.
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             total = conn.execute("SELECT count(*) AS total FROM inspections i" + where, params).fetchone()["total"]
-            rows = conn.execute(_VIEW_QUERY + where +
-                " ORDER BY i.captured_at DESC, i.inspection_id DESC LIMIT %s OFFSET %s",
+            rows = conn.execute(_VIEW_QUERY + where + filters.order_by() + " LIMIT %s OFFSET %s",
                 (*params, filters.limit, filters.offset)).fetchall()
             return rows, total
 

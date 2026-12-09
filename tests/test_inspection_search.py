@@ -22,6 +22,7 @@ from conftest import api_validator, valid_events
     {"captured_from": "2026-11-06T12:00:00Z", "captured_to": "2026-11-06T09:00:00-03:00"},
     {"source_id": " "}, {"source_id": "bad\x00id"}, {"source_id": "a" * 257},
     {"defect_class": "amassado"}, {"defect_class": "a' OR true--"}, {"unexpected": "1"},
+    {"sort": "confidence; DROP TABLE inspections"},
 ])
 def test_invalid_http_filters_do_not_query_repository(params):
     app = create_app(Settings(database_url="postgresql://unused"))
@@ -128,3 +129,13 @@ def test_postgres_stable_pages_original_analysis_and_audit_preserved(client, ing
     assert client.get("/api/v1/inspections", params={"defect_class": "FURADO"}).json()["total"] == 0
     assert sql("SELECT count(*) FROM audit_events")[0][0] == before
     assert client.get(f"/api/v1/inspections/{target['inspection_id']}/history").status_code == 200
+
+
+@pytest.mark.parametrize(("sort", "order"), [
+    ("recent", "i.captured_at DESC, i.inspection_id DESC"),
+    ("oldest", "i.captured_at ASC, i.inspection_id ASC"),
+    ("confidence_desc", "i.confidence DESC, i.captured_at DESC, i.inspection_id DESC"),
+    ("confidence_asc", "i.confidence ASC, i.captured_at DESC, i.inspection_id DESC"),
+])
+def test_history_sort_uses_fixed_order(sort, order):
+    assert InspectionSearch(sort=sort).order_by() == " ORDER BY " + order

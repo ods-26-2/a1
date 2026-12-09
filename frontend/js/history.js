@@ -4,8 +4,8 @@ import { buildInspectionRow } from "./ui/itemRow.js";
 export function readHistoryFilters(form) {
   const values = new FormData(form);
   const filters = { limit: 20, offset: 0 };
-  for (const key of ["captured_from", "captured_to", "result", "source_id", "defect_class"]) {
-    const value = values.get(key).trim();
+  for (const key of ["captured_from", "captured_to", "result", "source_id", "defect_class", "sort"]) {
+    const value = (values.get(key) ?? "").trim();
     if (value) filters[key] = key.startsWith("captured_") ? `${value}Z` : value;
   }
   return inspectionSearchOptions(filters);
@@ -45,6 +45,7 @@ export function setupInspectionHistory(dataSource, selectInspection, root = docu
     } catch (error) { ++token; items.replaceChildren(); previous.disabled = next.disabled = true; summary.textContent = error.message; }
   });
   form.addEventListener("reset", () => load({ limit: 20, offset: 0 }));
+  form.addEventListener("change", (event) => { if (event.target?.name === "sort") form.requestSubmit(); });
   previous.addEventListener("click", () => load({ ...applied, offset: Math.max(0, applied.offset - applied.limit) }));
   next.addEventListener("click", () => load({ ...applied, offset: applied.offset + applied.limit }));
   return load(applied);
