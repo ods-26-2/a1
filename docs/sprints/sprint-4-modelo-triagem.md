@@ -1,6 +1,26 @@
 # Sprint 4 — calibração da triagem com o modelo real do I8
 
-Data: 02/12/2026. Política ativa: `triage-a1-1.2.0` (a anterior, `triage-a1-1.1.0`, está em `shared/policies/triage/archive/`).
+## Recalibração de 08/12/2026: `triage-a1-1.3.0` (ativa)
+
+A partir do I8 com o gatilho de centro (i8#15 e #17), o I8 só analisa cada caixa uma vez, no quadro mais centralizado (faixa de ±10% no centro, sem tocar a borda). Os erros que travavam a 1.2.0 vinham de caixas cortadas na borda, que o I8 não analisa mais. Os limiares passam a ser calibrados nesse domínio.
+
+| Resultado do I8 | Limiar | De onde vem |
+|---|---|---|
+| CONFORMING | 0,60 | O pior erro conhecido (um defeito dado como conforme) teve 0,579, fora da faixa central (±20%), mais 0,02 de margem. Os conformes reais vão de 0,705 (T3) a 0,96 no vídeo e de 0,748 a 0,897 nas 24 caixas de teste |
+| NON_CONFORMING | 0,98 | Nenhum conforme saiu como defeito na faixa central. Os defeitos reais vão de 0,994 a 1,0 no vídeo e de 0,989 a 1,0 nas 34 caixas de teste |
+| ANOMALY, UNCERTAIN | — | `REVIEW` (sem mudança) |
+
+| Conjunto | Detecções | Decisões automáticas erradas |
+|---|---|---|
+| Vídeo VER1, faixa central (±10%) | 33 | 0 |
+| Caixas nunca vistas (`reports/sprint4-001/test.jsonl` no i8) | 59 | 0 (1 UNCERTAIN vai para revisão) |
+| Replay do P6 ao vivo (2 voltas, 12 caixas) | 12 | 0; T3 (0,705) passa a ser aprovada |
+
+Limitações: conjunto ainda pequeno; fora da faixa central, conformes cortados saem como defeito com 0,995 a 0,997, então o gatilho de centro do I8 é condição desta política. A 1.2.0 está em `shared/policies/triage/archive/`.
+
+## Calibração de 02/12/2026: `triage-a1-1.2.0` (arquivada)
+
+Data: 02/12/2026. A anterior, `triage-a1-1.1.0`, também está em `shared/policies/triage/archive/`.
 
 ## Origem dos números
 

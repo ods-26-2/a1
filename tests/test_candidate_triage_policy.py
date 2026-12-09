@@ -56,7 +56,7 @@ def test_default_and_rollback_keep_previous_policy(result):
     rollback = TriageService(PolicyCatalog(), TaxonomyCatalog()).decide(payload)
     assert before == rollback
     assert rollback.status == ("APPROVED" if result == "CONFORMING" else "REVIEW")
-    assert rollback.policy_version == "triage-a1-1.2.0"
+    assert rollback.policy_version == "triage-a1-1.3.0"
 
 
 @pytest.mark.parametrize("defect_class", ["AMASSADO", "FURADO", "FURADO_AMASSADO"])

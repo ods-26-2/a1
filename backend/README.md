@@ -61,7 +61,7 @@ docker compose exec backend python -m backend.fake_producer --invalid
 
 ## S3-08 — triagem, fila e revisão
 
-A política ativa é `triage-a1-1.2.0` (02/12/2026): CONFORMING com confiança ≥ 0,726 é aprovado automaticamente; NON_CONFORMING segue sem limiar (revisão humana). Calibração em `docs/sprints/sprint-4-modelo-triagem.md`; a anterior está em `shared/policies/triage/archive/`. `minimum_confidence` declara separadamente
+A política ativa é `triage-a1-1.3.0` (08/12/2026): CONFORMING com confiança ≥ 0,60 é aprovado automaticamente; NON_CONFORMING com confiança ≥ 0,98 é reprovado automaticamente; abaixo dos limiares, ANOMALY e UNCERTAIN vão para revisão humana. Calibração em `docs/sprints/sprint-4-modelo-triagem.md`; as anteriores estão em `shared/policies/triage/archive/`. `minimum_confidence` declara separadamente
 os limiares de `CONFORMING` e `NON_CONFORMING`. Um valor `null` significa que a
 calibração ainda não foi aceita: a decisão vai para `REVIEW`, sem aprovação ou
 reprovação automática. Depois de calibrar, publique uma nova versão da política;
